@@ -25,6 +25,10 @@ import { colors } from "@amanecer/ui";
 
 import { Button } from "../../shared/components/Button";
 import * as affirmationService from "../../features/affirmations/services/affirmationService";
+import { useSleepStore } from "../../features/sleep/stores/sleepStore";
+import { alarmSoundService } from "../../features/sleep/services/alarmSoundService";
+import { alarmVibrationService } from "../../features/sleep/services/alarmVibrationService";
+import { alarmSchedulerService } from "../../features/sleep/services/alarmSchedulerService";
 
 // FIX 14: Math captcha generator
 function generateMathProblem(): { question: string; answer: number } {
@@ -45,8 +49,11 @@ const REQUIRED_SHAKES = 5;
 
 export default function AlarmDismissScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ captchaType?: string }>();
+  const params = useLocalSearchParams<{ captchaType?: string; alarmId?: string }>();
   const captchaType = params.captchaType ?? "affirmation_write";
+  const alarmId = params.alarmId;
+  const dismissStore = useSleepStore((s) => s.dismiss);
+  const alarms = useSleepStore((s) => s.alarms);
   const insets = useSafeAreaInsets();
   const [input, setInput] = useState("");
   const [attempts, setAttempts] = useState(0);
@@ -154,9 +161,28 @@ export default function AlarmDismissScreen() {
 
   const handleDismiss = useCallback(() => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+    // Stop sound and vibration
+    void alarmSoundService.stopAlarmSound();
+    alarmVibrationService.stopAlarmVibration();
+
+    // Update store state
+    dismissStore();
+
+    // Reschedule recurring alarm for next occurrence
+    if (alarmId) {
+      const alarm = alarms.find((a) => a.id === alarmId);
+      if (alarm) {
+        void alarmSchedulerService.rescheduleRecurringAlarm(alarm);
+      }
+    }
+
     setDismissed(true);
-    setTimeout(() => router.back(), 1500);
-  }, [router]);
+    setTimeout(() => {
+      // Navigate back to tabs
+      router.replace("/(tabs)/sleep" as never);
+    }, 1500);
+  }, [router, dismissStore, alarmId, alarms]);
 
   // Affirmation write submit handler
   const handleAffirmationSubmit = () => {

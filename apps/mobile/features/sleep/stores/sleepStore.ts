@@ -5,12 +5,17 @@ import type { Alarm, SleepSession } from "@amanecer/shared-types";
 import { mmkvStorage } from "../../../shared/services/storage";
 import * as alarmService from "../services/alarmService";
 import * as sleepTrackingService from "../services/sleepTrackingService";
+import { alarmSchedulerService } from "../services/alarmSchedulerService";
 
 type SleepState = {
   // Tracking state (in-memory only, not persisted)
   isTracking: boolean;
   currentSession: SleepSession | null;
   currentSessionId: string | null;
+
+  // Alarm ringing state (in-memory only)
+  ringingAlarmId: string | null;
+  snoozeCount: number;
 
   // Sessions from DB
   sessions: SleepSession[];
@@ -35,6 +40,9 @@ type SleepState = {
   removeAlarm: (id: string) => Promise<void>;
   toggleAlarm: (id: string) => Promise<void>;
   refreshAlarms: () => Promise<void>;
+  startRinging: (alarmId: string) => void;
+  snooze: () => void;
+  dismiss: () => void;
 };
 
 type PersistedState = {
@@ -47,6 +55,8 @@ export const useSleepStore = create<SleepState>()(
       isTracking: false,
       currentSession: null,
       currentSessionId: null,
+      ringingAlarmId: null,
+      snoozeCount: 0,
       sessions: [],
       alarms: [],
       nextAlarm: null,
@@ -69,6 +79,9 @@ export const useSleepStore = create<SleepState>()(
             nextAlarm: mappedNext,
             isLoading: false,
           });
+
+          // Schedule all enabled alarms on init
+          void alarmSchedulerService.scheduleAllAlarms();
 
           // Load sessions in background (non-blocking)
           void get().loadSessions();
@@ -222,6 +235,44 @@ export const useSleepStore = create<SleepState>()(
                 ? err.message
                 : "Failed to refresh alarms",
           });
+        }
+      },
+
+      startRinging: (alarmId: string) => {
+        set({
+          ringingAlarmId: alarmId,
+          snoozeCount: 0,
+        });
+      },
+
+      snooze: () => {
+        const { ringingAlarmId, snoozeCount, alarms: currentAlarms } = get();
+        if (!ringingAlarmId) return;
+
+        const alarm = currentAlarms.find((a) => a.id === ringingAlarmId);
+        if (!alarm) return;
+
+        const newSnoozeCount = snoozeCount + 1;
+        set({ snoozeCount: newSnoozeCount, ringingAlarmId: null });
+
+        // Schedule the snooze notification
+        void alarmSchedulerService.scheduleSnooze(alarm, newSnoozeCount);
+      },
+
+      dismiss: () => {
+        const { ringingAlarmId, alarms: currentAlarms } = get();
+        if (!ringingAlarmId) {
+          set({ ringingAlarmId: null, snoozeCount: 0 });
+          return;
+        }
+
+        const alarm = currentAlarms.find((a) => a.id === ringingAlarmId);
+
+        set({ ringingAlarmId: null, snoozeCount: 0 });
+
+        // Reschedule recurring alarm for next occurrence
+        if (alarm) {
+          void alarmSchedulerService.rescheduleRecurringAlarm(alarm);
         }
       },
     }),

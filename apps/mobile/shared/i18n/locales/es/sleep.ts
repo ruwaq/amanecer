@@ -100,6 +100,15 @@ const sleep = {
   tagLateMeal: "Cena tarde",
   tagScreen: "Pantallas",
   saveReport: "Guardar reporte",
+  // Alarm ring screen
+  alarmRingTime: "Hora actual: {{time}}",
+  snoozeButton: "Repetir {{current}} de {{max}}",
+  snoozeLabel: "Repetir",
+  dismissAlarm: "Apagar alarma",
+  // Sound options
+  soundGentleMorning: "Manana suave",
+  soundSunriseChime: "Campana de amanecer",
+  soundSoftBells: "Campanas suaves",
 } as const;
 
 export default sleep;

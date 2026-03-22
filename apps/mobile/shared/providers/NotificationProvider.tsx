@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import * as Notifications from "expo-notifications";
 
 import { notificationService } from "../services/notificationService";
+import { useSleepStore } from "../../features/sleep/stores/sleepStore";
 
 // ── Foreground notification handler ────────────────
 try {
@@ -13,7 +14,8 @@ try {
         | undefined;
       const tag = data?.tag;
 
-      if (tag === "alarm") {
+      // Alarm trigger notifications: suppress banner, we navigate to ring screen
+      if (tag === "alarm" || tag === "alarm-trigger") {
         return {
           shouldShowBanner: false,
           shouldShowList: false,
@@ -39,14 +41,78 @@ try {
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const responseSubscription = useRef<Notifications.EventSubscription | null>(null);
+  const foregroundSubscription = useRef<Notifications.EventSubscription | null>(null);
 
   useEffect(() => {
     try {
       notificationService.setupChannels();
 
-      responseSubscription.current = notificationService.setupResponseHandler({
-        push: (href: string) => router.push(href as never),
-      });
+      // Listen for notifications received while app is in foreground
+      foregroundSubscription.current =
+        Notifications.addNotificationReceivedListener((notification) => {
+          try {
+            const data = notification.request.content.data as
+              | Record<string, unknown>
+              | undefined;
+
+            if (data?.tag === "alarm-trigger") {
+              const alarmId = data.alarmId as string | undefined;
+              const captchaType = data.captchaType as string | undefined;
+
+              if (alarmId) {
+                // Set ringing state in store
+                useSleepStore.getState().startRinging(alarmId);
+
+                // Navigate to the ring screen
+                router.push({
+                  pathname: "/alarm/ring",
+                  params: {
+                    alarmId,
+                    captchaType: captchaType ?? "affirmation_write",
+                  },
+                } as never);
+              }
+            }
+          } catch {
+            // Silent failure — don't crash the app
+          }
+        });
+
+      // Listen for notification taps (app was in background/killed)
+      responseSubscription.current =
+        Notifications.addNotificationResponseReceivedListener((response) => {
+          try {
+            const data = response.notification.request.content.data as
+              | Record<string, unknown>
+              | undefined;
+
+            if (data?.tag === "alarm-trigger") {
+              const alarmId = data.alarmId as string | undefined;
+              const captchaType = data.captchaType as string | undefined;
+
+              if (alarmId) {
+                useSleepStore.getState().startRinging(alarmId);
+
+                router.push({
+                  pathname: "/alarm/ring",
+                  params: {
+                    alarmId,
+                    captchaType: captchaType ?? "affirmation_write",
+                  },
+                } as never);
+                return;
+              }
+            }
+
+            // Default: navigate to the screen specified in data
+            const screen = data?.screen;
+            if (typeof screen === "string" && screen.length > 0) {
+              router.push(screen as never);
+            }
+          } catch {
+            // Silent failure — navigation error shouldn't crash
+          }
+        });
     } catch {
       // Notifications not configured — skip silently in development
     }
@@ -54,6 +120,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     return () => {
       if (responseSubscription.current) {
         responseSubscription.current.remove();
+      }
+      if (foregroundSubscription.current) {
+        foregroundSubscription.current.remove();
       }
     };
   }, [router]);

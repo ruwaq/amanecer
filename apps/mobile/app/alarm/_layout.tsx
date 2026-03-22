@@ -15,6 +15,14 @@ export default function AlarmLayout() {
     >
       <Stack.Screen name="create" />
       <Stack.Screen name="[id]" />
+      <Stack.Screen
+        name="ring"
+        options={{
+          animation: "fade",
+          gestureEnabled: false,
+          contentStyle: { backgroundColor: "#000000" },
+        }}
+      />
     </Stack>
   );
 }

@@ -9,6 +9,7 @@ import { colors } from "@amanecer/ui";
 import { formatDuration, formatTime, withOpacity } from "@amanecer/shared-utils";
 
 import { useSleepStore } from "../../features/sleep/stores/sleepStore";
+import { alarmSchedulerService } from "../../features/sleep/services/alarmSchedulerService";
 import { Button } from "../../shared/components/Button";
 import { Card } from "../../shared/components/Card";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
@@ -194,7 +195,19 @@ export default function SleepScreen() {
                 value={alarm.enabled}
                 onValueChange={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  void toggleAlarm(alarm.id);
+                  const willEnable = !alarm.enabled;
+                  void toggleAlarm(alarm.id).then(() => {
+                    if (willEnable) {
+                      void alarmSchedulerService.scheduleAlarm({
+                        ...alarm,
+                        enabled: true,
+                      });
+                    } else {
+                      void alarmSchedulerService.cancelScheduledAlarm(
+                        alarm.id,
+                      );
+                    }
+                  });
                 }}
                 trackColor={{ false: theme.surfaceVariant, true: withOpacity(theme.primary, 0.38) }}
                 thumbColor={alarm.enabled ? theme.primary : theme.textTertiary}

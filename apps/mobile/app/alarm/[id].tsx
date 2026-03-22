@@ -22,6 +22,7 @@ import type { CaptchaType } from "@amanecer/shared-types";
 import { useTranslation } from "react-i18next";
 
 import { useSleepStore } from "../../features/sleep/stores/sleepStore";
+import { alarmSchedulerService } from "../../features/sleep/services/alarmSchedulerService";
 import { Button } from "../../shared/components/Button";
 import { Card } from "../../shared/components/Card";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
@@ -112,6 +113,15 @@ export default function EditAlarmScreen() {
         snoozeDuration,
         maxSnoozes,
       });
+
+      // Reschedule the alarm notification
+      await alarmSchedulerService.cancelScheduledAlarm(id);
+      const updatedAlarms = useSleepStore.getState().alarms;
+      const updated = updatedAlarms.find((a) => a.id === id);
+      if (updated?.enabled) {
+        await alarmSchedulerService.scheduleAlarm(updated);
+      }
+
       router.back();
     } catch (err) {
       Alert.alert(
@@ -135,6 +145,7 @@ export default function EditAlarmScreen() {
           onPress: async () => {
             setIsSaving(true);
             try {
+              await alarmSchedulerService.cancelScheduledAlarm(id);
               await removeAlarm(id);
               router.back();
             } catch (err) {

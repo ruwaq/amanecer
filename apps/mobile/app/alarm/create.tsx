@@ -21,6 +21,7 @@ import type { CaptchaType } from "@amanecer/shared-types";
 import { useTranslation } from "react-i18next";
 
 import { useSleepStore } from "../../features/sleep/stores/sleepStore";
+import { alarmSchedulerService } from "../../features/sleep/services/alarmSchedulerService";
 import { Button } from "../../shared/components/Button";
 import { Card } from "../../shared/components/Card";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
@@ -88,6 +89,13 @@ export default function CreateAlarmScreen() {
         snoozeDuration,
         maxSnoozes,
       });
+
+      // Schedule the alarm notification
+      const createdAlarms = useSleepStore.getState().alarms;
+      const justCreated = createdAlarms[createdAlarms.length - 1];
+      if (justCreated) {
+        await alarmSchedulerService.scheduleAlarm(justCreated);
+      }
 
       // Schedule bedtime reminder based on this alarm
       const sleepHours = Preferences.getGoalSleepHours();
