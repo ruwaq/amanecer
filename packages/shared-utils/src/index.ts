@@ -52,7 +52,6 @@ export function calculateSleepScore(params: {
     targetDurationMinutes,
     deepSleepPercent,
     remSleepPercent,
-    wakePercent,
     efficiency,
   } = params;
 
