@@ -134,6 +134,7 @@ async function runMigrations(): Promise<void> {
       efficiency REAL,
       tracking_method TEXT NOT NULL DEFAULT 'accelerometer',
       notes TEXT,
+      tags TEXT NOT NULL DEFAULT '[]',
       status TEXT NOT NULL DEFAULT 'active',
       created_at INTEGER DEFAULT (unixepoch()),
       updated_at INTEGER DEFAULT (unixepoch()),

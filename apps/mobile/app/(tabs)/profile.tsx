@@ -17,6 +17,8 @@ import { ScreenHeader } from "../../shared/components/ScreenHeader";
 import { SectionTitle } from "../../shared/components/SectionTitle";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 import { useThemeStore } from "../../shared/stores/themeStore";
+import { Preferences } from "../../shared/services/storage";
+import { notificationService } from "../../shared/services/notificationService";
 
 type SettingRowProps = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -85,8 +87,23 @@ export default function ProfileScreen() {
   const themeMode = useThemeStore((s) => s.mode);
   const setThemeMode = useThemeStore((s) => s.setMode);
 
-  const [notifications, setNotifications] = useState(true);
-  const [aiCoach, setAiCoach] = useState(true);
+  const [notifications, setNotifications] = useState(() => Preferences.getNotificationsEnabled());
+  const [aiCoach, setAiCoach] = useState(() => Preferences.getAiCoachEnabled());
+
+  const handleNotificationsChange = useCallback((enabled: boolean) => {
+    setNotifications(enabled);
+    Preferences.setNotificationsEnabled(enabled);
+    if (enabled) {
+      void notificationService.rescheduleAll();
+    } else {
+      void notificationService.cancelAll();
+    }
+  }, []);
+
+  const handleAiCoachChange = useCallback((enabled: boolean) => {
+    setAiCoach(enabled);
+    Preferences.setAiCoachEnabled(enabled);
+  }, []);
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(true);
   const [statsError, setStatsError] = useState<string | null>(null);
@@ -184,7 +201,7 @@ export default function ProfileScreen() {
       {/* Notifications */}
       <SectionTitle title={t("notifications")} />
       <Card style={styles.settingsCard}>
-        <SettingRow icon="notifications-outline" label={t("notifications")} isSwitch switchValue={notifications} onSwitchChange={setNotifications} />
+        <SettingRow icon="notifications-outline" label={t("notifications")} isSwitch switchValue={notifications} onSwitchChange={handleNotificationsChange} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
         <SettingRow icon="bed-outline" label={t("sleepReminder")} value="22:30" />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
@@ -196,7 +213,7 @@ export default function ProfileScreen() {
       {/* AI & Privacy */}
       <SectionTitle title={t("aiAndPrivacy")} />
       <Card style={styles.settingsCard}>
-        <SettingRow icon="sparkles-outline" label={t("aiCoach")} isSwitch switchValue={aiCoach} onSwitchChange={setAiCoach} />
+        <SettingRow icon="sparkles-outline" label={t("aiCoach")} isSwitch switchValue={aiCoach} onSwitchChange={handleAiCoachChange} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
         <SettingRow icon="shield-checkmark-outline" label={t("privacy")} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />

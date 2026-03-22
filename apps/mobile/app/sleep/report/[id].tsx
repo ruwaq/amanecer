@@ -98,10 +98,13 @@ export default function ReportScreen() {
     );
   }, []);
 
-  const handleSave = useCallback(() => {
+  const handleSave = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (id) {
+      await sleepTrackingService.updateSessionTags(id, selectedTags);
+    }
     router.back();
-  }, [router]);
+  }, [id, selectedTags, router]);
 
   // Score color
   const getScoreColor = (score: number): string => {

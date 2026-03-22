@@ -373,6 +373,14 @@ async function cancelNotificationsWithTag(tag: string): Promise<void> {
 
 // ── Public API ─────────────────────────────────────
 
+async function cancelAll(): Promise<void> {
+  try {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+  } catch {
+    // Silent failure
+  }
+}
+
 export const notificationService = {
   setupChannels,
   requestPermissions,
@@ -382,5 +390,6 @@ export const notificationService = {
   scheduleGratitudeReminders,
   scheduleWeeklyInsight,
   rescheduleAll,
+  cancelAll,
   setupResponseHandler,
 };

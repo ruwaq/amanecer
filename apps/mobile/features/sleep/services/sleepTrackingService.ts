@@ -67,6 +67,8 @@ export async function startSession(): Promise<string> {
     efficiency: null,
     trackingMethod: "accelerometer",
     notes: null,
+    tags: "[]",
+    status: "active",
     createdAt: now,
     updatedAt: now,
     deletedAt: null,
@@ -145,6 +147,7 @@ export async function stopSession(
       duration: durationMinutes,
       sleepScore,
       efficiency,
+      status: "completed",
       updatedAt: now,
     })
     .where(eq(sleepSessions.id, sessionId));
@@ -158,6 +161,10 @@ export async function stopSession(
     duration: p.duration,
   }));
 
+  const stopTags: string[] = session.tags
+    ? (JSON.parse(session.tags) as string[])
+    : [];
+
   return {
     id: session.id,
     userId: session.userId,
@@ -167,7 +174,7 @@ export async function stopSession(
     duration: durationMinutes,
     efficiency,
     phases: mappedPhases,
-    tags: [],
+    tags: stopTags,
     notes: session.notes,
     createdAt: session.createdAt,
     updatedAt: now,
@@ -288,6 +295,10 @@ export async function getSessionReport(
       .reduce((s, p) => s + p.duration, 0) / safeDivisor * 100,
   };
 
+  const parsedTags: string[] = session.tags
+    ? (JSON.parse(session.tags) as string[])
+    : [];
+
   const mapped: SleepSession = {
     id: session.id,
     userId: session.userId,
@@ -297,7 +308,7 @@ export async function getSessionReport(
     duration: session.duration,
     efficiency: session.efficiency,
     phases: mappedPhases,
-    tags: [],
+    tags: parsedTags,
     notes: session.notes,
     createdAt: session.createdAt,
     updatedAt: session.updatedAt,
@@ -306,6 +317,20 @@ export async function getSessionReport(
   };
 
   return { session: mapped, phases: mappedPhases, phaseBreakdown };
+}
+
+/** Update the tags for a sleep session. */
+export async function updateSessionTags(
+  sessionId: string,
+  tags: string[],
+): Promise<void> {
+  await db
+    .update(sleepSessions)
+    .set({
+      tags: JSON.stringify(tags),
+      updatedAt: new Date(),
+    })
+    .where(eq(sleepSessions.id, sessionId));
 }
 
 /** Get recent completed sessions for history display. */
@@ -330,7 +355,7 @@ export async function getRecentSessions(
       duration: r.duration,
       efficiency: r.efficiency,
       phases: [],
-      tags: [],
+      tags: r.tags ? (JSON.parse(r.tags) as string[]) : [],
       notes: r.notes,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,

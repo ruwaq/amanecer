@@ -49,6 +49,10 @@ export const sleepSessions = sqliteTable("sleep_sessions", {
     enum: ["accelerometer", "sonar", "manual"],
   }).notNull(),
   notes: text("notes"),
+  tags: text("tags").notNull().default("[]"),
+  status: text("status", {
+    enum: ["active", "completed", "cancelled"],
+  }).notNull().default("active"),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),

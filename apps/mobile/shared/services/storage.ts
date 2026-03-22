@@ -2,7 +2,7 @@ import { createMMKV, type MMKV } from "react-native-mmkv";
 import type { StateStorage } from "zustand/middleware";
 
 // Main MMKV instance for preferences
-export const mmkv: MMKV = createMMKV({ id: "amanecer-prefs" });
+export const mmkv: MMKV = createMMKV({ id: "amanecer-prefs", encryptionKey: "amanecer-v1-key!" });
 
 // Zustand persist adapter
 export const mmkvStorage: StateStorage = {
@@ -42,4 +42,10 @@ export const Preferences = {
 
   getLanguage: (): string | null => mmkv.getString("app-language") ?? null,
   setLanguage: (lng: string) => mmkv.set("app-language", lng),
+
+  getNotificationsEnabled: () => mmkv.getBoolean("notifications-enabled") ?? true,
+  setNotificationsEnabled: (v: boolean) => mmkv.set("notifications-enabled", v),
+
+  getAiCoachEnabled: () => mmkv.getBoolean("ai-coach-enabled") ?? true,
+  setAiCoachEnabled: (v: boolean) => mmkv.set("ai-coach-enabled", v),
 };
