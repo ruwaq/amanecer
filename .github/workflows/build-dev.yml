@@ -10,6 +10,9 @@ on:
       - 'pnpm-lock.yaml'
       - '.github/workflows/**'
 
+permissions:
+  contents: write
+
 jobs:
   build-android:
     name: Build Android APK
