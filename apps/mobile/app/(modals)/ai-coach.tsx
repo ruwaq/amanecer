@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 
 import { withOpacity } from "@amanecer/shared-utils";
+import { useTranslation } from "react-i18next";
 
 import { useCoachStore } from "../../features/ai-coach/stores/coachStore";
 import { useTheme } from "../../shared/theme/ThemeProvider";
@@ -26,6 +27,8 @@ const DEFAULT_USER_ID = "local-user";
 export default function AiCoachScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("profile");
+  const { t: tc } = useTranslation("common");
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
   const [input, setInput] = useState("");
@@ -75,14 +78,14 @@ export default function AiCoachScreen() {
           onPress={() => router.back()}
           style={styles.closeButton}
           accessibilityRole="button"
-          accessibilityLabel="Cerrar coach"
+          accessibilityLabel={tc("close")}
         >
           <Ionicons name="close" size={24} color={theme.textSecondary} />
         </Pressable>
         <View style={styles.headerCenter}>
           <Ionicons name="sparkles" size={18} color={theme.primary} />
           <Text style={[styles.headerTitle, { color: theme.text }]}>
-            Coach de bienestar
+            {t("aiCoach")}
           </Text>
         </View>
         <View style={styles.headerSpacer} />
@@ -93,7 +96,7 @@ export default function AiCoachScreen() {
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={theme.primary} />
           <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
-            Cargando conversacion...
+            {tc("loading")}
           </Text>
         </View>
       ) : error ? (
@@ -171,7 +174,7 @@ export default function AiCoachScreen() {
               backgroundColor: theme.surfaceVariant,
             },
           ]}
-          placeholder="Escribe tu mensaje..."
+          placeholder="..."
           placeholderTextColor={theme.textTertiary}
           value={input}
           onChangeText={setInput}
@@ -179,13 +182,13 @@ export default function AiCoachScreen() {
           multiline
           maxLength={500}
           editable={!isLoading}
-          accessibilityLabel="Escribe tu mensaje al coach"
+          accessibilityLabel={t("aiCoach")}
         />
         <Pressable
           onPress={handleSend}
           disabled={!input.trim() || isSending}
           accessibilityRole="button"
-          accessibilityLabel="Enviar mensaje"
+          accessibilityLabel={tc("done")}
           accessibilityState={{ disabled: !input.trim() || isSending }}
           style={[
             styles.sendButton,

@@ -15,6 +15,7 @@ import * as Haptics from "expo-haptics";
 import { colors } from "@amanecer/ui";
 import { formatDuration, withOpacity } from "@amanecer/shared-utils";
 import type { SleepPhaseType } from "@amanecer/shared-types";
+import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../../../shared/theme/ThemeProvider";
 import { Card } from "../../../shared/components/Card";
@@ -28,28 +29,37 @@ const PHASE_COLORS: Record<SleepPhaseType, string> = {
   rem: colors.lavender[500],
   wake: colors.neutral[500],
 };
-const PHASE_LABELS: Record<SleepPhaseType, string> = {
-  deep: "Profundo",
-  light: "Ligero",
-  rem: "REM",
-  wake: "Despierto",
-};
+// Phase labels and tags are resolved via t() inside the component
 
-// ── Tags ──────────────────────────────────────────
-const AVAILABLE_TAGS = [
-  { id: "caffeine", label: "Cafeína", icon: "cafe-outline" as const },
-  { id: "exercise", label: "Ejercicio", icon: "fitness-outline" as const },
-  { id: "stress", label: "Estrés", icon: "flash-outline" as const },
-  { id: "alcohol", label: "Alcohol", icon: "wine-outline" as const },
-  { id: "late_meal", label: "Cena tarde", icon: "restaurant-outline" as const },
-  { id: "screen", label: "Pantallas", icon: "phone-portrait-outline" as const },
+const TAG_KEYS: { id: string; labelKey: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { id: "caffeine", labelKey: "tagCaffeine", icon: "cafe-outline" },
+  { id: "exercise", labelKey: "tagExercise", icon: "fitness-outline" },
+  { id: "stress", labelKey: "tagStress", icon: "flash-outline" },
+  { id: "alcohol", labelKey: "tagAlcohol", icon: "wine-outline" },
+  { id: "late_meal", labelKey: "tagLateMeal", icon: "restaurant-outline" },
+  { id: "screen", labelKey: "tagScreen", icon: "phone-portrait-outline" },
 ];
 
 export default function ReportScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("sleep");
+  const { t: tc } = useTranslation("common");
   const insets = useSafeAreaInsets();
+
+  const PHASE_LABELS: Record<SleepPhaseType, string> = {
+    deep: t("phaseDeepShort"),
+    light: t("phaseLightShort"),
+    rem: t("phaseRemShort"),
+    wake: t("phaseWakeShort"),
+  };
+
+  const AVAILABLE_TAGS = TAG_KEYS.map((tag) => ({
+    id: tag.id,
+    label: t(tag.labelKey),
+    icon: tag.icon,
+  }));
 
   const [report, setReport] = useState<SessionReport | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -65,11 +75,11 @@ export default function ReportScreen() {
         if (data) {
           setReport(data);
         } else {
-          setError("Sesión no encontrada");
+          setError(t("sessionNotFound"));
         }
       } catch (err) {
         setError(
-          err instanceof Error ? err.message : "Error al cargar el reporte",
+          err instanceof Error ? err.message : t("reportLoadError"),
         );
       } finally {
         setIsLoading(false);
@@ -110,7 +120,7 @@ export default function ReportScreen() {
       >
         <ActivityIndicator size="large" color={theme.primary} />
         <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
-          Generando reporte...
+          {t("generatingReport")}
         </Text>
       </View>
     );
@@ -126,11 +136,11 @@ export default function ReportScreen() {
       >
         <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
         <Text style={[styles.errorText, { color: colors.error }]}>
-          {error ?? "Error desconocido"}
+          {error ?? t("unknownError")}
         </Text>
         <Pressable onPress={() => router.back()}>
           <Text style={[styles.backLink, { color: theme.primary }]}>
-            Volver
+            {tc("back")}
           </Text>
         </Pressable>
       </View>
@@ -162,13 +172,13 @@ export default function ReportScreen() {
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Volver"
+          accessibilityLabel={tc("back")}
           style={styles.backButton}
         >
           <Ionicons name="arrow-back" size={24} color={theme.text} />
         </Pressable>
         <Text style={[styles.headerTitle, { color: theme.text }]}>
-          Reporte de sueño
+          {t("sleepReport")}
         </Text>
         <View style={styles.headerSpacer} />
       </View>
@@ -176,7 +186,7 @@ export default function ReportScreen() {
       {/* Score */}
       <Card variant="elevated" style={styles.scoreCard}>
         <Text style={[styles.scoreLabel, { color: theme.textSecondary }]}>
-          Puntuación del sueño
+          {t("sleepScore")}
         </Text>
         <Text
           style={[styles.scoreValue, { color: getScoreColor(score) }]}
@@ -184,25 +194,25 @@ export default function ReportScreen() {
           {score}
         </Text>
         <Text style={[styles.scoreMax, { color: theme.textTertiary }]}>
-          / 100
+          {t("scoreMax")}
         </Text>
       </Card>
 
       {/* Duration bar */}
       <Card style={styles.sectionCard}>
         <Text style={[styles.sectionTitle, { color: theme.text }]}>
-          Duración
+          {t("duration")}
         </Text>
         <Text style={[styles.durationValue, { color: theme.primary }]}>
           {formatDuration(duration)}
         </Text>
         <View style={styles.timeRow}>
           <Text style={[styles.timeText, { color: theme.textSecondary }]}>
-            {formatHourMinute(session.startedAt)} - Inicio
+            {formatHourMinute(session.startedAt)} - {t("startLabel")}
           </Text>
           {session.endedAt && (
             <Text style={[styles.timeText, { color: theme.textSecondary }]}>
-              {formatHourMinute(session.endedAt)} - Fin
+              {formatHourMinute(session.endedAt)} - {t("endLabel")}
             </Text>
           )}
         </View>
@@ -225,14 +235,14 @@ export default function ReportScreen() {
           />
         </View>
         <Text style={[styles.durationGoal, { color: theme.textTertiary }]}>
-          Meta: 8h
+          {t("durationGoal")}
         </Text>
       </Card>
 
       {/* Phase breakdown - stacked horizontal bar */}
       <Card style={styles.sectionCard}>
         <Text style={[styles.sectionTitle, { color: theme.text }]}>
-          Fases del sueño
+          {t("sleepPhases")}
         </Text>
         <View style={styles.stackedBar}>
           {phaseBreakdown.deep > 0 && (
@@ -318,7 +328,7 @@ export default function ReportScreen() {
       {phases.length > 0 && (
         <Card style={styles.sectionCard}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>
-            Línea de tiempo
+            {t("timeline")}
           </Text>
           {phases.map((phase) => (
             <View key={phase.id} style={styles.timelineRow}>
@@ -363,12 +373,12 @@ export default function ReportScreen() {
       {/* Tags */}
       <Card style={styles.sectionCard}>
         <Text style={[styles.sectionTitle, { color: theme.text }]}>
-          Etiquetas
+          {t("tags")}
         </Text>
         <Text
           style={[styles.tagSubtitle, { color: theme.textSecondary }]}
         >
-          ¿Algo influyó en tu sueño?
+          {t("tagsQuestion")}
         </Text>
         <View style={styles.tagsGrid}>
           {AVAILABLE_TAGS.map((tag) => {
@@ -378,7 +388,7 @@ export default function ReportScreen() {
                 key={tag.id}
                 onPress={() => toggleTag(tag.id)}
                 accessibilityRole="button"
-                accessibilityLabel={`${tag.label} ${isSelected ? "seleccionado" : "no seleccionado"}`}
+                accessibilityLabel={`${tag.label} ${isSelected ? tc("selected") : tc("notSelected")}`}
                 accessibilityState={{ selected: isSelected }}
                 style={[
                   styles.tagChip,
@@ -421,7 +431,7 @@ export default function ReportScreen() {
       <Pressable
         onPress={handleSave}
         accessibilityRole="button"
-        accessibilityLabel="Guardar reporte"
+        accessibilityLabel={t("saveReport")}
         style={({ pressed }) => [
           styles.saveButton,
           {
@@ -431,7 +441,7 @@ export default function ReportScreen() {
         ]}
       >
         <Text style={[styles.saveText, { color: theme.primaryText }]}>
-          Guardar
+          {tc("save")}
         </Text>
       </Pressable>
     </ScrollView>

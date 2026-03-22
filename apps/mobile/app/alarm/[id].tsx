@@ -19,6 +19,7 @@ import * as Haptics from "expo-haptics";
 import { colors } from "@amanecer/ui";
 import { formatTime, withOpacity } from "@amanecer/shared-utils";
 import type { CaptchaType } from "@amanecer/shared-types";
+import { useTranslation } from "react-i18next";
 
 import { useSleepStore } from "../../features/sleep/stores/sleepStore";
 import { Button } from "../../shared/components/Button";
@@ -27,38 +28,18 @@ import { ScreenContainer } from "../../shared/components/ScreenContainer";
 import { SectionTitle } from "../../shared/components/SectionTitle";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 
-const DAY_LABELS = ["D", "L", "M", "X", "J", "V", "S"];
-
-const CAPTCHA_OPTIONS: {
+type CaptchaOption = {
   type: CaptchaType;
-  label: string;
+  labelKey: string;
   icon: keyof typeof Ionicons.glyphMap;
-  description: string;
-}[] = [
-  {
-    type: "affirmation_write",
-    label: "Escribir afirmacion",
-    icon: "pencil-outline",
-    description: "Escribe una afirmacion positiva",
-  },
-  {
-    type: "affirmation_speak",
-    label: "Decir afirmacion",
-    icon: "mic-outline",
-    description: "Di una afirmacion en voz alta",
-  },
-  {
-    type: "math",
-    label: "Matematicas",
-    icon: "calculator-outline",
-    description: "Resuelve operaciones simples",
-  },
-  {
-    type: "shake",
-    label: "Agitar",
-    icon: "phone-portrait-outline",
-    description: "Agita el telefono para despertar",
-  },
+  descKey: string;
+};
+
+const CAPTCHA_OPTIONS: CaptchaOption[] = [
+  { type: "affirmation_write", labelKey: "captchaWriteLabel", icon: "pencil-outline", descKey: "captchaWriteDesc" },
+  { type: "affirmation_speak", labelKey: "captchaSpeakLabel", icon: "mic-outline", descKey: "captchaSpeakDesc" },
+  { type: "math", labelKey: "captchaMathLabel", icon: "calculator-outline", descKey: "captchaMathDesc" },
+  { type: "shake", labelKey: "captchaShakeLabel", icon: "phone-portrait-outline", descKey: "captchaShakeDesc" },
 ];
 
 const SMART_WAKE_OPTIONS = [0, 15, 20, 30, 45];
@@ -69,7 +50,10 @@ const MAX_SNOOZE_OPTIONS = [1, 2, 3, 5];
 export default function EditAlarmScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("sleep");
+  const { t: tc } = useTranslation("common");
   const { id } = useLocalSearchParams<{ id: string }>();
+  const dayLabels = tc("dayLabels", { returnObjects: true }) as string[];
   const alarms = useSleepStore((s) => s.alarms);
   const updateAlarm = useSleepStore((s) => s.updateAlarm);
   const removeAlarm = useSleepStore((s) => s.removeAlarm);
@@ -100,10 +84,10 @@ export default function EditAlarmScreen() {
         <View style={styles.centered}>
           <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
           <Text style={[styles.errorText, { color: colors.error }]}>
-            Alarma no encontrada
+            {t("alarmNotFound")}
           </Text>
           <Button
-            title="Volver"
+            title={tc("back")}
             variant="ghost"
             onPress={() => router.back()}
           />
@@ -118,7 +102,7 @@ export default function EditAlarmScreen() {
       await updateAlarm(id, {
         hour,
         minute,
-        label: label.trim() || "Alarma",
+        label: label.trim() || t("alarmDefaultLabel"),
         daysOfWeek,
         vibrate,
         captchaType,
@@ -132,7 +116,7 @@ export default function EditAlarmScreen() {
     } catch (err) {
       Alert.alert(
         "Error",
-        err instanceof Error ? err.message : "No se pudo actualizar la alarma",
+        err instanceof Error ? err.message : t("updateError"),
       );
     } finally {
       setIsSaving(false);
@@ -141,12 +125,12 @@ export default function EditAlarmScreen() {
 
   const handleDelete = () => {
     Alert.alert(
-      "Eliminar alarma",
-      "Esta accion no se puede deshacer. Quieres eliminar esta alarma?",
+      t("deleteAlarmTitle"),
+      t("deleteAlarmMessage"),
       [
-        { text: "Cancelar", style: "cancel" },
+        { text: tc("cancel"), style: "cancel" },
         {
-          text: "Eliminar",
+          text: tc("delete"),
           style: "destructive",
           onPress: async () => {
             setIsSaving(true);
@@ -158,7 +142,7 @@ export default function EditAlarmScreen() {
                 "Error",
                 err instanceof Error
                   ? err.message
-                  : "No se pudo eliminar la alarma",
+                  : t("deleteError"),
               );
             } finally {
               setIsSaving(false);
@@ -200,15 +184,15 @@ export default function EditAlarmScreen() {
   };
 
   const getDaysLabel = () => {
-    if (daysOfWeek.length === 0) return "Una vez";
-    if (daysOfWeek.length === 7) return "Todos los dias";
+    if (daysOfWeek.length === 0) return tc("daysOnce");
+    if (daysOfWeek.length === 7) return tc("daysEveryDay");
     if (
       daysOfWeek.length === 5 &&
       [1, 2, 3, 4, 5].every((d) => daysOfWeek.includes(d))
     ) {
-      return "Dias de semana";
+      return tc("daysWeekdays");
     }
-    return daysOfWeek.map((d) => DAY_LABELS[d]).join(", ");
+    return daysOfWeek.map((d) => dayLabels[d]).join(", ");
   };
 
   const handleToggleDay = (dayIndex: number) => {
@@ -235,18 +219,18 @@ export default function EditAlarmScreen() {
           onPress={() => router.back()}
           hitSlop={12}
           accessibilityRole="button"
-          accessibilityLabel="Cerrar"
+          accessibilityLabel={tc("close")}
         >
           <Ionicons name="close" size={28} color={theme.text} />
         </Pressable>
         <Text style={[styles.headerTitle, { color: theme.text }]}>
-          Editar alarma
+          {t("editAlarm")}
         </Text>
         <Pressable
           onPress={handleDelete}
           hitSlop={12}
           accessibilityRole="button"
-          accessibilityLabel="Eliminar alarma"
+          accessibilityLabel={t("deleteAlarm")}
         >
           <Ionicons name="trash-outline" size={24} color={colors.error} />
         </Pressable>
@@ -270,7 +254,7 @@ export default function EditAlarmScreen() {
               <Ionicons name="chevron-up" size={24} color={theme.primary} />
             </Pressable>
             <Text style={[styles.timeUnit, { color: theme.textSecondary }]}>
-              Hora
+              {t("hour")}
             </Text>
             <Pressable
               onPress={() => adjustHour(-1)}
@@ -297,7 +281,7 @@ export default function EditAlarmScreen() {
               <Ionicons name="chevron-up" size={24} color={theme.primary} />
             </Pressable>
             <Text style={[styles.timeUnit, { color: theme.textSecondary }]}>
-              Min
+              {t("minute")}
             </Text>
             <Pressable
               onPress={() => adjustMinute(-5)}
@@ -314,28 +298,28 @@ export default function EditAlarmScreen() {
 
       {/* Days of Week */}
       <SectionTitle
-        title="Repetir"
+        title={t("repeat")}
         action={
           <Pressable
             onPress={selectAllDays}
             accessibilityRole="button"
-            accessibilityLabel="Seleccionar todos los días"
+            accessibilityLabel={t("selectAllDays")}
           >
             <Text style={[styles.linkText, { color: theme.primary }]}>
-              Todos
+              {tc("all")}
             </Text>
           </Pressable>
         }
       />
       <View style={styles.daysRow}>
-        {DAY_LABELS.map((dayLabel, index) => {
+        {dayLabels.map((dayLabel, index) => {
           const isActive = daysOfWeek.includes(index);
           return (
             <Pressable
               key={dayLabel}
               onPress={() => handleToggleDay(index)}
               accessibilityRole="button"
-              accessibilityLabel={`${dayLabel}, ${isActive ? "seleccionado" : "no seleccionado"}`}
+              accessibilityLabel={`${dayLabel}, ${isActive ? tc("selected") : tc("notSelected")}`}
               accessibilityState={{ selected: isActive }}
               style={[
                 styles.dayButton,
@@ -368,7 +352,7 @@ export default function EditAlarmScreen() {
       </Text>
 
       {/* CAPTCHA Type */}
-      <SectionTitle title="Desafio para despertar" />
+      <SectionTitle title={t("wakeChallenge")} />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -407,7 +391,7 @@ export default function EditAlarmScreen() {
                   },
                 ]}
               >
-                {option.label}
+                {t(option.labelKey)}
               </Text>
               <Text
                 style={[
@@ -416,7 +400,7 @@ export default function EditAlarmScreen() {
                 ]}
                 numberOfLines={2}
               >
-                {option.description}
+                {t(option.descKey)}
               </Text>
             </Pressable>
           );
@@ -424,13 +408,13 @@ export default function EditAlarmScreen() {
       </ScrollView>
 
       {/* Smart Wake */}
-      <SectionTitle title="Smart Wake" />
+      <SectionTitle title={t("smartWake")} />
       <Card style={styles.settingCard}>
         <View style={styles.settingRow}>
           <View style={styles.settingInfo}>
             <Ionicons name="sunny-outline" size={20} color={theme.textSecondary} />
             <Text style={[styles.settingLabel, { color: theme.text }]}>
-              Despertar inteligente
+              {t("smartWakeLabel")}
             </Text>
           </View>
           <Switch
@@ -446,7 +430,7 @@ export default function EditAlarmScreen() {
         {smartWakeWindow > 0 && (
           <>
             <Text style={[styles.settingHint, { color: theme.textTertiary }]}>
-              Detecta sueno ligero y te despierta en el mejor momento
+              {t("smartWakeHint")}
             </Text>
             <View style={styles.optionsRow}>
               {SMART_WAKE_OPTIONS.filter((v) => v > 0).map((windowMin) => (
@@ -484,7 +468,7 @@ export default function EditAlarmScreen() {
       </Card>
 
       {/* Sound & Vibration */}
-      <SectionTitle title="Sonido y vibracion" />
+      <SectionTitle title={t("soundAndVibration")} />
       <Card style={styles.settingCard}>
         <View style={styles.settingRow}>
           <View style={styles.settingInfo}>
@@ -494,7 +478,7 @@ export default function EditAlarmScreen() {
               color={theme.textSecondary}
             />
             <Text style={[styles.settingLabel, { color: theme.text }]}>
-              Vibracion
+              {t("vibration")}
             </Text>
           </View>
           <Switch
@@ -518,7 +502,7 @@ export default function EditAlarmScreen() {
               color={theme.textSecondary}
             />
             <Text style={[styles.settingLabel, { color: theme.text }]}>
-              Volumen gradual
+              {t("gradualVolume")}
             </Text>
           </View>
           <Switch
@@ -567,13 +551,13 @@ export default function EditAlarmScreen() {
       </Card>
 
       {/* Snooze */}
-      <SectionTitle title="Repetir (Snooze)" />
+      <SectionTitle title={t("snooze")} />
       <Card style={styles.settingCard}>
         <View style={styles.settingRow}>
           <View style={styles.settingInfo}>
             <Ionicons name="time-outline" size={20} color={theme.textSecondary} />
             <Text style={[styles.settingLabel, { color: theme.text }]}>
-              Permitir snooze
+              {t("allowSnooze")}
             </Text>
           </View>
           <Switch
@@ -589,7 +573,7 @@ export default function EditAlarmScreen() {
         {maxSnoozes > 0 && (
           <>
             <Text style={[styles.optionGroupLabel, { color: theme.textSecondary }]}>
-              Duracion
+              {t("snoozeDuration")}
             </Text>
             <View style={styles.optionsRow}>
               {SNOOZE_DURATION_OPTIONS.map((dur) => (
@@ -624,7 +608,7 @@ export default function EditAlarmScreen() {
             </View>
 
             <Text style={[styles.optionGroupLabel, { color: theme.textSecondary }]}>
-              Maximo de repeticiones
+              {t("maxSnoozes")}
             </Text>
             <View style={styles.optionsRow}>
               {MAX_SNOOZE_OPTIONS.map((max) => (
@@ -662,12 +646,12 @@ export default function EditAlarmScreen() {
       </Card>
 
       {/* Label */}
-      <SectionTitle title="Etiqueta" />
+      <SectionTitle title={t("label")} />
       <Card style={styles.settingCard}>
         <TextInput
           value={label}
           onChangeText={setLabel}
-          placeholder="Nombre de la alarma"
+          placeholder={t("alarmNamePlaceholder")}
           placeholderTextColor={theme.textTertiary}
           style={[styles.textInput, { color: theme.text }]}
           maxLength={50}
@@ -678,14 +662,14 @@ export default function EditAlarmScreen() {
       {/* Save & Delete Buttons */}
       <View style={styles.footer}>
         <Button
-          title={isSaving ? "Guardando..." : "Guardar cambios"}
+          title={isSaving ? tc("saving") : t("saveChanges")}
           onPress={handleSave}
           variant="primary"
           size="lg"
           disabled={isSaving}
         />
         <Button
-          title="Eliminar alarma"
+          title={t("deleteAlarm")}
           onPress={handleDelete}
           variant="ghost"
           size="md"

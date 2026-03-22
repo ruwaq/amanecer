@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { SlideInRight } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import { useTranslation } from "react-i18next";
 
 import { colors } from "@amanecer/ui";
 import { withOpacity } from "@amanecer/shared-utils";
@@ -27,6 +28,7 @@ import { useTheme } from "../../shared/theme/ThemeProvider";
 export default function AffirmScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("affirmations");
   const todayAffirmation = useAffirmationStore((s) => s.todayAffirmation);
   const categories = useAffirmationStore((s) => s.categories);
   const isLoading = useAffirmationStore((s) => s.isLoading);
@@ -110,11 +112,11 @@ export default function AffirmScreen() {
   if (isLoading) {
     return (
       <ScreenContainer>
-        <ScreenHeader title="Afirmaciones" />
+        <ScreenHeader title={t("title")} />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={theme.primary} />
           <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
-            Cargando afirmaciones...
+            {t("loadingAffirmations")}
           </Text>
         </View>
       </ScreenContainer>
@@ -124,7 +126,7 @@ export default function AffirmScreen() {
   if (error) {
     return (
       <ScreenContainer>
-        <ScreenHeader title="Afirmaciones" />
+        <ScreenHeader title={t("title")} />
         <View style={styles.centered}>
           <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
           <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
@@ -141,7 +143,7 @@ export default function AffirmScreen() {
 
   return (
     <ScreenContainer>
-      <ScreenHeader title="Afirmaciones" />
+      <ScreenHeader title={t("title")} />
 
       {/* Main affirmation card */}
       {todayAffirmation ? (
@@ -181,7 +183,7 @@ export default function AffirmScreen() {
                   onPress={handleToggleFavorite}
                   style={styles.actionButton}
                   accessibilityRole="button"
-                  accessibilityLabel={todayAffirmation.isFavorite ? "Quitar de favoritos" : "Agregar a favoritos"}
+                  accessibilityLabel={todayAffirmation.isFavorite ? t("removeFavorite") : t("addFavorite")}
                 >
                   <Ionicons
                     name={todayAffirmation.isFavorite ? "heart" : "heart-outline"}
@@ -193,7 +195,7 @@ export default function AffirmScreen() {
                   onPress={handleShare}
                   style={styles.actionButton}
                   accessibilityRole="button"
-                  accessibilityLabel="Compartir afirmacion"
+                  accessibilityLabel={t("share")}
                 >
                   <Ionicons
                     name="share-outline"
@@ -205,7 +207,7 @@ export default function AffirmScreen() {
                   onPress={handleCopy}
                   style={styles.actionButton}
                   accessibilityRole="button"
-                  accessibilityLabel="Copiar afirmacion"
+                  accessibilityLabel={t("copy")}
                 >
                   <Ionicons
                     name="copy-outline"
@@ -221,11 +223,11 @@ export default function AffirmScreen() {
           <Pressable
             onPress={handleNext}
             accessibilityRole="button"
-            accessibilityLabel="Siguiente afirmación"
+            accessibilityLabel={t("nextAffirmation")}
             style={[styles.nextButton, { backgroundColor: theme.primary }]}
           >
             <Text style={[styles.nextButtonText, { color: theme.primaryText }]}>
-              Siguiente afirmación
+              {t("nextAffirmation")}
             </Text>
             <Ionicons name="arrow-forward" size={20} color={theme.primaryText} />
           </Pressable>
@@ -234,22 +236,22 @@ export default function AffirmScreen() {
         <Card variant="outlined" style={styles.emptyCard}>
           <Ionicons name="sunny-outline" size={40} color={theme.textTertiary} />
           <Text style={[styles.emptyText, { color: theme.textTertiary }]}>
-            No hay afirmaciones disponibles. Agrega categorías para empezar.
+            {t("noAffirmations")}
           </Text>
         </Card>
       )}
 
       {/* Delivery surfaces */}
-      <SectionTitle title="Donde ver tu afirmacion" />
+      <SectionTitle title={t("surfacesTitle")} />
 
       <View style={styles.surfacesGrid}>
         {([
-          { icon: "phone-portrait-outline" as const, label: "Wallpaper", key: "wallpaper" as const, onPress: handleWallpaper },
-          { icon: "notifications-outline" as const, label: "Notificacion", key: "notification" as const, onPress: handleDisplaySettings },
-          { icon: "alarm-outline" as const, label: "Alarma", key: "alarm" as const, onPress: handleDisplaySettings },
-          { icon: "grid-outline" as const, label: "Widget", key: "widget" as const, onPress: handleDisplaySettings },
-          { icon: "eye-outline" as const, label: "AOD", key: "aod" as const, onPress: handleDisplaySettings },
-          { icon: "lock-closed-outline" as const, label: "Lock screen", key: "lockScreen" as const, onPress: handleDisplaySettings },
+          { icon: "phone-portrait-outline" as const, label: t("surfaceWallpaper"), key: "wallpaper" as const, onPress: handleWallpaper },
+          { icon: "notifications-outline" as const, label: t("surfaceNotification"), key: "notification" as const, onPress: handleDisplaySettings },
+          { icon: "alarm-outline" as const, label: t("surfaceAlarm"), key: "alarm" as const, onPress: handleDisplaySettings },
+          { icon: "grid-outline" as const, label: t("surfaceWidget"), key: "widget" as const, onPress: handleDisplaySettings },
+          { icon: "eye-outline" as const, label: t("surfaceAod"), key: "aod" as const, onPress: handleDisplaySettings },
+          { icon: "lock-closed-outline" as const, label: t("surfaceLockScreen"), key: "lockScreen" as const, onPress: handleDisplaySettings },
         ] as const).map((surface) => {
           const isEnabled = surfaceSettings[surface.key];
           return (
@@ -298,7 +300,7 @@ export default function AffirmScreen() {
       </View>
 
       {/* Categories from store */}
-      <SectionTitle title="Categorías" />
+      <SectionTitle title={t("categories")} />
       {categories.length > 0 ? (
         <View style={styles.categoriesRow}>
           {categories.map((cat) => (
@@ -315,7 +317,7 @@ export default function AffirmScreen() {
         </View>
       ) : (
         <Text style={[styles.emptyCategoriesText, { color: theme.textTertiary }]}>
-          No hay categorías cargadas.
+          {t("noCategories")}
         </Text>
       )}
     </ScreenContainer>

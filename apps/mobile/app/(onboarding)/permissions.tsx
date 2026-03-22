@@ -7,6 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { spacing, typography } from "@amanecer/ui";
 import { withOpacity } from "@amanecer/shared-utils";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "../../shared/components/Button";
 import { useTheme } from "../../shared/theme/ThemeProvider";
@@ -15,31 +16,21 @@ import { notificationService } from "../../shared/services/notificationService";
 type PermissionItem = {
   id: string;
   icon: string;
-  title: string;
-  description: string;
+  titleKey: string;
+  descKey: string;
   optional: boolean;
 };
 
 const PERMISSION_ITEMS: PermissionItem[] = [
-  {
-    id: "notifications",
-    icon: "\u{1F514}",
-    title: "Notificaciones",
-    description: "Para tu alarma y recordatorios",
-    optional: false,
-  },
-  {
-    id: "sensors",
-    icon: "\u{1F4F1}",
-    title: "Sensores de movimiento",
-    description: "Para rastrear tu sue\u{00F1}o",
-    optional: true,
-  },
+  { id: "notifications", icon: "\u{1F514}", titleKey: "notificationsPermission", descKey: "notificationsPermissionDesc", optional: false },
+  { id: "sensors", icon: "\u{1F4F1}", titleKey: "sensorsPermission", descKey: "sensorsPermissionDesc", optional: true },
 ];
 
 export default function PermissionsScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("onboarding");
+  const { t: tc } = useTranslation("common");
   const [granted, setGranted] = useState<Record<string, boolean>>({});
   const [requesting, setRequesting] = useState<string | null>(null);
 
@@ -76,16 +67,16 @@ export default function PermissionsScreen() {
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Volver"
+          accessibilityLabel={tc("back")}
           style={styles.backButton}
         >
           <Ionicons name="arrow-back" size={24} color={theme.text} />
         </Pressable>
         <Text style={[styles.title, { color: theme.text }]}>
-          Para darte la mejor experiencia
+          {t("permissionsTitle")}
         </Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-          Puedes cambiar estos permisos en cualquier momento
+          {t("permissionsSubtitle")}
         </Text>
 
         <View style={styles.permissions}>
@@ -110,16 +101,16 @@ export default function PermissionsScreen() {
                   <View style={styles.permissionText}>
                     <View style={styles.permissionTitleRow}>
                       <Text style={[styles.permissionTitle, { color: theme.text }]}>
-                        {perm.title}
+                        {t(perm.titleKey)}
                       </Text>
                       {perm.optional && (
                         <Text style={[styles.optionalBadge, { color: theme.textTertiary }]}>
-                          Opcional
+                          {tc("optional")}
                         </Text>
                       )}
                     </View>
                     <Text style={[styles.permissionDescription, { color: theme.textSecondary }]}>
-                      {perm.description}
+                      {t(perm.descKey)}
                     </Text>
                   </View>
                 </View>
@@ -127,7 +118,7 @@ export default function PermissionsScreen() {
                   onPress={() => handleRequest(perm.id)}
                   disabled={isGranted || isRequesting}
                   accessibilityRole="button"
-                  accessibilityLabel={`${perm.title}: ${isGranted ? "Permiso concedido" : "Permitir"}`}
+                  accessibilityLabel={`${t(perm.titleKey)}: ${isGranted ? t("permissionGranted") : t("allow")}`}
                   accessibilityState={{ disabled: isGranted || isRequesting }}
                   style={({ pressed }) => [
                     styles.allowButton,
@@ -140,7 +131,7 @@ export default function PermissionsScreen() {
                   ]}
                 >
                   <Text style={[styles.allowButtonText, { color: theme.primaryText }]}>
-                    {isGranted ? "Listo" : isRequesting ? "..." : "Permitir"}
+                    {isGranted ? t("granted") : isRequesting ? "..." : t("allow")}
                   </Text>
                 </Pressable>
               </View>
@@ -151,7 +142,7 @@ export default function PermissionsScreen() {
 
       <View style={styles.footer}>
         <Button
-          title="Siguiente"
+          title={tc("next")}
           onPress={handleNext}
           size="lg"
         />
@@ -159,10 +150,10 @@ export default function PermissionsScreen() {
           onPress={handleSkip}
           style={styles.skipButton}
           accessibilityRole="button"
-          accessibilityLabel="Ahora no, configurar después"
+          accessibilityLabel={t("skipForNow")}
         >
           <Text style={[styles.skipText, { color: theme.textSecondary }]}>
-            Ahora no, configurar despu{"\u{00E9}"}s
+            {t("skipForNow")}
           </Text>
         </Pressable>
       </View>

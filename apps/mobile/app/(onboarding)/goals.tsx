@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { spacing, typography } from "@amanecer/ui";
 import { withOpacity } from "@amanecer/shared-utils";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "../../shared/components/Button";
 import { useTheme } from "../../shared/theme/ThemeProvider";
@@ -14,21 +15,23 @@ import { Preferences } from "../../shared/services/storage";
 type GoalOption = {
   id: string;
   icon: string;
-  label: string;
+  labelKey: string;
 };
 
 const GOAL_OPTIONS: GoalOption[] = [
-  { id: "better_sleep", icon: "\u{1F319}", label: "Dormir mejor" },
-  { id: "wake_energy", icon: "\u{26A1}", label: "Despertar con energ\u{00ED}a" },
-  { id: "reduce_stress", icon: "\u{1F9D8}", label: "Reducir estr\u{00E9}s" },
-  { id: "be_positive", icon: "\u{2728}", label: "Ser m\u{00E1}s positivo/a" },
-  { id: "practice_gratitude", icon: "\u{1F64F}", label: "Practicar gratitud" },
-  { id: "build_habits", icon: "\u{1F331}", label: "Crear mejores h\u{00E1}bitos" },
+  { id: "better_sleep", icon: "\u{1F319}", labelKey: "goalBetterSleep" },
+  { id: "wake_energy", icon: "\u{26A1}", labelKey: "goalWakeEnergy" },
+  { id: "reduce_stress", icon: "\u{1F9D8}", labelKey: "goalReduceStress" },
+  { id: "be_positive", icon: "\u{2728}", labelKey: "goalBePositive" },
+  { id: "practice_gratitude", icon: "\u{1F64F}", labelKey: "goalPracticeGratitude" },
+  { id: "build_habits", icon: "\u{1F331}", labelKey: "goalBuildHabits" },
 ];
 
 export default function GoalsScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("onboarding");
+  const { t: tc } = useTranslation("common");
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const handleToggle = (id: string) => {
@@ -56,16 +59,16 @@ export default function GoalsScreen() {
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Volver"
+          accessibilityLabel={tc("back")}
           style={styles.backButton}
         >
           <Ionicons name="arrow-back" size={24} color={theme.text} />
         </Pressable>
         <Text style={[styles.title, { color: theme.text }]}>
-          {"\u{00BF}"}Qu{"\u{00E9}"} quieres mejorar?
+          {t("goalsTitle")}
         </Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-          Selecciona una o m{"\u{00E1}"}s opciones
+          {t("goalsSubtitle")}
         </Text>
 
         <View style={styles.grid}>
@@ -76,7 +79,7 @@ export default function GoalsScreen() {
                 key={goal.id}
                 onPress={() => handleToggle(goal.id)}
                 accessibilityRole="button"
-                accessibilityLabel={goal.label}
+                accessibilityLabel={t(goal.labelKey)}
                 accessibilityState={{ selected: isSelected }}
                 style={({ pressed }) => [
                   styles.goalCard,
@@ -98,7 +101,7 @@ export default function GoalsScreen() {
                     { color: isSelected ? theme.primary : theme.text },
                   ]}
                 >
-                  {goal.label}
+                  {t(goal.labelKey)}
                 </Text>
               </Pressable>
             );
@@ -108,7 +111,7 @@ export default function GoalsScreen() {
 
       <View style={styles.footer}>
         <Button
-          title="Siguiente"
+          title={tc("next")}
           onPress={handleNext}
           disabled={selected.size === 0}
           size="lg"

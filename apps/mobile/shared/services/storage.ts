@@ -39,4 +39,7 @@ export const Preferences = {
     return JSON.parse(raw) as string[];
   },
   setGoals: (goals: string[]) => mmkv.set("onboarding-goals", JSON.stringify(goals)),
+
+  getLanguage: (): string | null => mmkv.getString("app-language") ?? null,
+  setLanguage: (lng: string) => mmkv.set("app-language", lng),
 };

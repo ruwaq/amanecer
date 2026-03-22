@@ -9,25 +9,95 @@ import {
 import { ulid } from "@amanecer/shared-utils";
 import type { MoodLevel } from "@amanecer/shared-types";
 
+import { buildUserContext } from "../../ai-coach/services/personalizationService";
+
 const DEFAULT_USER_ID = "local";
 
+// ── Prompt Category Mapping ───────────────────────
+
+type PromptTimeCategory = "morning" | "evening" | "general";
+
 /**
- * Get a random prompt for the given time of day that hasn't been
- * used in the last 14 days. Falls back to a random prompt if all
- * have been used recently.
+ * Map context to optimal prompt category considering mood trend.
+ * Low mood trend: prefer "subtraction" or "person" prompts.
+ * Stable/improving: prefer time-appropriate prompts.
+ */
+function selectPromptCategory(
+  timeOfDay: "morning" | "afternoon" | "evening" | "night",
+  moodTrend: "improving" | "declining" | "stable" | "insufficient_data",
+): PromptTimeCategory {
+  // When mood is declining, evening/subtraction prompts can help with perspective
+  if (moodTrend === "declining") {
+    return "evening"; // Evening prompts focus on reflection
+  }
+
+  if (timeOfDay === "morning") return "morning";
+  if (timeOfDay === "evening" || timeOfDay === "night") return "evening";
+  return "general";
+}
+
+/**
+ * Get a prompt for the given time of day with personalization.
+ * 1. Builds user context
+ * 2. Selects prompt category based on time + mood trend
+ * 3. Avoids recently used prompts
  */
 export async function getTodayPrompt(
-  timeOfDay: "morning" | "evening" | "general",
+  timeOfDay: PromptTimeCategory,
 ) {
   const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
 
-  // Match prompts for this time of day or "general" category
+  // Try personalized selection
+  try {
+    const context = await buildUserContext();
+    const personalizedCategory = selectPromptCategory(
+      context.timeOfDay,
+      context.moodTrend,
+    );
+
+    // Use personalized category (override the passed timeOfDay if we have context)
+    const effectiveCategory = personalizedCategory;
+
+    const categoryFilter = sql`(${gratitudePrompts.category} = ${effectiveCategory} OR ${gratitudePrompts.category} = 'general')`;
+
+    // Try prompts not used recently
+    const fresh = await db
+      .select()
+      .from(gratitudePrompts)
+      .where(
+        and(
+          categoryFilter,
+          sql`(${gratitudePrompts.lastUsedAt} IS NULL OR ${gratitudePrompts.lastUsedAt} < ${Math.floor(fourteenDaysAgo.getTime() / 1000)})`,
+        ),
+      )
+      .orderBy(sql`RANDOM()`)
+      .limit(1);
+
+    if (fresh[0]) {
+      return fresh[0];
+    }
+
+    // Fallback: least recently used prompt matching personalized category
+    const leastRecent = await db
+      .select()
+      .from(gratitudePrompts)
+      .where(categoryFilter)
+      .orderBy(asc(gratitudePrompts.lastUsedAt))
+      .limit(1);
+
+    if (leastRecent[0]) {
+      return leastRecent[0];
+    }
+  } catch {
+    // Fallback to non-personalized selection on any error
+  }
+
+  // Fallback: original behavior
   const categoryFilter =
     timeOfDay === "general"
       ? sql`1 = 1`
       : sql`(${gratitudePrompts.category} = ${timeOfDay} OR ${gratitudePrompts.category} = 'general')`;
 
-  // Try prompts not used recently
   const fresh = await db
     .select()
     .from(gratitudePrompts)
@@ -44,7 +114,6 @@ export async function getTodayPrompt(
     return fresh[0];
   }
 
-  // Fallback: least recently used prompt matching time of day
   const leastRecent = await db
     .select()
     .from(gratitudePrompts)

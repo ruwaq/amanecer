@@ -5,6 +5,7 @@ import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { MoodLevel } from "@amanecer/shared-types";
 import { withOpacity } from "@amanecer/shared-utils";
+import { useTranslation } from "react-i18next";
 
 import { VoicePlayer } from "../../features/gratitude/components/VoicePlayer";
 import { useGratitudeStore } from "../../features/gratitude/stores/gratitudeStore";
@@ -13,31 +14,31 @@ import { ScreenHeader } from "../../shared/components/ScreenHeader";
 import { Card } from "../../shared/components/Card";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 
-const MOOD_DISPLAY: Record<number, { emoji: string; label: string }> = {
-  1: { emoji: "😔", label: "Mal" },
-  2: { emoji: "😕", label: "Bajo" },
-  3: { emoji: "😐", label: "Normal" },
-  4: { emoji: "🙂", label: "Bien" },
-  5: { emoji: "😊", label: "Genial" },
-};
-
-function formatFullDate(date: Date): string {
-  const d = new Date(date);
-  const day = d.getDate();
-  const months = [
-    "enero", "febrero", "marzo", "abril", "mayo", "junio",
-    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-  ];
-  const month = months[d.getMonth()];
-  const year = d.getFullYear();
-  const hours = d.getHours().toString().padStart(2, "0");
-  const minutes = d.getMinutes().toString().padStart(2, "0");
-  return `${day} de ${month} ${year}, ${hours}:${minutes}`;
-}
-
 export default function ViewGratitudeEntryScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("gratitude");
+  const { t: tc } = useTranslation("common");
+
+  const MOOD_DISPLAY: Record<number, { emoji: string; label: string }> = {
+    1: { emoji: "😔", label: tc("moods.bad") },
+    2: { emoji: "😕", label: tc("moods.low") },
+    3: { emoji: "😐", label: tc("moods.normal") },
+    4: { emoji: "🙂", label: tc("moods.good") },
+    5: { emoji: "😊", label: tc("moods.great") },
+  };
+
+  const months = t("months", { returnObjects: true }) as string[];
+
+  const formatFullDate = (date: Date): string => {
+    const d = new Date(date);
+    const day = d.getDate();
+    const month = months[d.getMonth()];
+    const year = d.getFullYear();
+    const hours = d.getHours().toString().padStart(2, "0");
+    const minutes = d.getMinutes().toString().padStart(2, "0");
+    return `${day} de ${month} ${year}, ${hours}:${minutes}`;
+  };
   const { id } = useLocalSearchParams<{ id: string }>();
   const [previewUri, setPreviewUri] = useState<string | null>(null);
 
@@ -50,7 +51,7 @@ export default function ViewGratitudeEntryScreen() {
     return (
       <ScreenContainer>
         <ScreenHeader
-          title="Entrada"
+          title={t("entry")}
           action={
             <Pressable onPress={() => router.back()}>
               <Ionicons name="close" size={24} color={theme.text} />
@@ -64,14 +65,14 @@ export default function ViewGratitudeEntryScreen() {
             color={theme.textTertiary}
           />
           <Text style={[styles.notFoundText, { color: theme.textTertiary }]}>
-            Entrada no encontrada
+            {t("entryNotFound")}
           </Text>
           <Pressable
             onPress={() => router.back()}
             style={[styles.backButton, { backgroundColor: theme.primary }]}
           >
             <Text style={[styles.backButtonText, { color: theme.primaryText }]}>
-              Volver
+              {tc("back")}
             </Text>
           </Pressable>
         </View>
@@ -93,12 +94,12 @@ export default function ViewGratitudeEntryScreen() {
   return (
     <ScreenContainer>
       <ScreenHeader
-        title="Entrada"
+        title={t("entry")}
         action={
           <Pressable
             onPress={() => router.back()}
             accessibilityRole="button"
-            accessibilityLabel="Cerrar"
+            accessibilityLabel={tc("close")}
             style={styles.closeButton}
           >
             <Ionicons name="close" size={24} color={theme.text} />
@@ -162,7 +163,7 @@ export default function ViewGratitudeEntryScreen() {
                 key={uri}
                 onPress={() => setPreviewUri(uri)}
                 accessibilityRole="button"
-                accessibilityLabel={`Ver foto ${index + 1}`}
+                accessibilityLabel={t("viewPhoto", { index: index + 1 })}
               >
                 <Image
                   source={{ uri }}
@@ -205,12 +206,12 @@ export default function ViewGratitudeEntryScreen() {
       <Pressable
         onPress={() => router.back()}
         accessibilityRole="button"
-        accessibilityLabel="Volver"
+        accessibilityLabel={tc("back")}
         style={[styles.footerButton, { backgroundColor: theme.surfaceVariant }]}
       >
         <Ionicons name="arrow-back" size={18} color={theme.text} />
         <Text style={[styles.footerButtonText, { color: theme.text }]}>
-          Volver
+          {tc("back")}
         </Text>
       </Pressable>
 
@@ -226,7 +227,7 @@ export default function ViewGratitudeEntryScreen() {
             onPress={() => setPreviewUri(null)}
             style={styles.modalCloseArea}
             accessibilityRole="button"
-            accessibilityLabel="Cerrar vista previa"
+            accessibilityLabel={t("closePreview")}
           >
             <View style={styles.modalCloseButton}>
               <Ionicons name="close" size={28} color="#FFFFFF" />

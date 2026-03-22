@@ -21,6 +21,7 @@ import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { withOpacity } from "@amanecer/shared-utils";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "../../shared/components/Button";
 import { colors } from "@amanecer/ui";
@@ -29,6 +30,7 @@ const TARGET_AFFIRMATION = "Cada día me acerco más a la persona que quiero ser
 
 export default function AlarmDismissScreen() {
   const router = useRouter();
+  const { t: _t } = useTranslation("sleep");
   const insets = useSafeAreaInsets();
   const [input, setInput] = useState("");
   const [attempts, setAttempts] = useState(0);

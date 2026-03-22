@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
+import { useTranslation } from "react-i18next";
 
 import { colors } from "@amanecer/ui";
 import { formatDuration, formatTime, withOpacity } from "@amanecer/shared-utils";
@@ -15,11 +16,11 @@ import { ScreenHeader } from "../../shared/components/ScreenHeader";
 import { SectionTitle } from "../../shared/components/SectionTitle";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 
-const DAY_LABELS = ["D", "L", "M", "X", "J", "V", "S"];
-
 export default function SleepScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("sleep");
+  const { t: tc } = useTranslation("common");
   const alarms = useSleepStore((s) => s.alarms);
   const nextAlarm = useSleepStore((s) => s.nextAlarm);
   const isLoading = useSleepStore((s) => s.isLoading);
@@ -49,23 +50,25 @@ export default function SleepScreen() {
     const diff = now.getTime() - date.getTime();
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
 
-    if (days === 0) return "Hoy";
-    if (days === 1) return "Ayer";
-    if (days < 7) return `Hace ${days} días`;
+    if (days === 0) return tc("today");
+    if (days === 1) return tc("yesterday");
+    if (days < 7) return tc("daysAgo", { count: days });
 
     const d = date.getDate().toString().padStart(2, "0");
     const m = (date.getMonth() + 1).toString().padStart(2, "0");
     return `${d}/${m}`;
   };
 
+  const dayLabels = tc("dayLabels", { returnObjects: true }) as string[];
+
   if (isLoading) {
     return (
       <ScreenContainer>
-        <ScreenHeader title="Sueño" />
+        <ScreenHeader title={t("title")} />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={theme.primary} />
           <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
-            Cargando...
+            {tc("loading")}
           </Text>
         </View>
       </ScreenContainer>
@@ -75,7 +78,7 @@ export default function SleepScreen() {
   if (error) {
     return (
       <ScreenContainer>
-        <ScreenHeader title="Sueño" />
+        <ScreenHeader title={t("title")} />
         <View style={styles.centered}>
           <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
           <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
@@ -87,13 +90,13 @@ export default function SleepScreen() {
   return (
     <ScreenContainer>
       {/* Header */}
-      <ScreenHeader title="Sueño" />
+      <ScreenHeader title={t("title")} />
 
       {/* Next Alarm Card */}
       {nextAlarm && (
         <Card variant="elevated" style={styles.nextAlarmCard}>
           <Text style={[styles.nextLabel, { color: theme.textSecondary }]}>
-            Próxima alarma
+            {t("nextAlarm")}
           </Text>
           <Text style={[styles.nextTime, { color: theme.primary }]}>
             {formatTime(nextAlarm.hour, nextAlarm.minute)}
@@ -101,7 +104,7 @@ export default function SleepScreen() {
           <View style={styles.nextDetails}>
             <Ionicons name="sunny-outline" size={16} color={theme.textSecondary} />
             <Text style={[styles.nextDetailText, { color: theme.textSecondary }]}>
-              Despertar con afirmación • Smart alarm {nextAlarm.smartWakeWindow}min
+              {t("smartAlarmDetail", { minutes: nextAlarm.smartWakeWindow })}
             </Text>
           </View>
         </Card>
@@ -118,15 +121,15 @@ export default function SleepScreen() {
             />
             <View style={styles.trackingText}>
               <Text style={[styles.trackingTitle, { color: theme.text }]}>
-                Rastreo de sueño
+                {t("sleepTracking")}
               </Text>
               <Text style={[styles.trackingSubtitle, { color: theme.textSecondary }]}>
-                Coloca el teléfono en la cama
+                {t("sleepTrackingHint")}
               </Text>
             </View>
           </View>
           <Button
-            title="Iniciar"
+            title={tc("start")}
             variant="primary"
             size="sm"
             onPress={handleStartTracking}
@@ -136,12 +139,12 @@ export default function SleepScreen() {
 
       {/* Alarms List */}
       <SectionTitle
-        title="Alarmas"
+        title={t("alarms")}
         action={
           <Pressable
             onPress={() => router.push("/alarm/create")}
             accessibilityRole="button"
-            accessibilityLabel="Crear nueva alarma"
+            accessibilityLabel={t("createAlarmAccessibility")}
             style={styles.addButton}
           >
             <Ionicons name="add-circle-outline" size={28} color={theme.primary} />
@@ -153,7 +156,7 @@ export default function SleepScreen() {
         <Card variant="outlined" style={styles.emptyCard}>
           <Ionicons name="alarm-outline" size={40} color={theme.textTertiary} />
           <Text style={[styles.emptyText, { color: theme.textTertiary }]}>
-            No tienes alarmas configuradas. Presiona + para crear una.
+            {t("noAlarms")}
           </Text>
         </Card>
       ) : (
@@ -162,7 +165,7 @@ export default function SleepScreen() {
             key={alarm.id}
             onPress={() => router.push(`/alarm/${alarm.id}`)}
             accessibilityRole="button"
-            accessibilityLabel={`Alarma ${formatTime(alarm.hour, alarm.minute)}, ${alarm.label}, ${alarm.enabled ? "activada" : "desactivada"}`}
+            accessibilityLabel={t("alarmAccessibility", { time: formatTime(alarm.hour, alarm.minute), label: alarm.label, status: alarm.enabled ? tc("enabled") : tc("disabled") })}
           >
           <Card style={styles.alarmCard}>
             <View style={styles.alarmRow}>
@@ -195,17 +198,17 @@ export default function SleepScreen() {
                 }}
                 trackColor={{ false: theme.surfaceVariant, true: withOpacity(theme.primary, 0.38) }}
                 thumbColor={alarm.enabled ? theme.primary : theme.textTertiary}
-                accessibilityLabel={`Alarma ${alarm.label} ${alarm.enabled ? "activada" : "desactivada"}`}
+                accessibilityLabel={t("alarmAccessibility", { time: alarm.label, label: alarm.label, status: alarm.enabled ? tc("enabled") : tc("disabled") })}
               />
             </View>
 
             {/* Days of week */}
             <View style={styles.daysRow}>
-              {DAY_LABELS.map((day, index) => {
+              {dayLabels.map((day, index) => {
                 const isActive = alarm.daysOfWeek.includes(index);
                 return (
                   <View
-                    key={day}
+                    key={`${day}-${index}`}
                     style={[
                       styles.dayBadge,
                       {
@@ -236,8 +239,8 @@ export default function SleepScreen() {
               <Ionicons name="lock-closed-outline" size={14} color={theme.textTertiary} />
               <Text style={[styles.captchaText, { color: theme.textTertiary }]}>
                 {alarm.captchaType === "affirmation_write"
-                  ? "Escribir afirmación"
-                  : "Decir afirmación en voz alta"}
+                  ? t("captchaWrite")
+                  : t("captchaSpeak")}
               </Text>
             </View>
           </Card>
@@ -246,12 +249,12 @@ export default function SleepScreen() {
       )}
 
       {/* History Section */}
-      <SectionTitle title="Historial" />
+      <SectionTitle title={t("history")} />
       {sessions.length === 0 ? (
         <Card variant="outlined" style={styles.emptyCard}>
           <Ionicons name="moon-outline" size={40} color={theme.textTertiary} />
           <Text style={[styles.emptyText, { color: theme.textTertiary }]}>
-            Inicia el rastreo esta noche para ver tu historial aquí
+            {t("noHistory")}
           </Text>
         </Card>
       ) : (
@@ -260,7 +263,7 @@ export default function SleepScreen() {
             key={session.id}
             onPress={() => router.push(`/sleep/report/${session.id}`)}
             accessibilityRole="button"
-            accessibilityLabel={`Sesión de sueño del ${formatSessionDate(session.startedAt)}, puntuación ${session.sleepScore ?? 0}`}
+            accessibilityLabel={t("sessionAccessibility", { date: formatSessionDate(session.startedAt), score: session.sleepScore ?? 0 })}
           >
             <Card style={styles.sessionCard}>
               <View style={styles.sessionRow}>
@@ -283,7 +286,7 @@ export default function SleepScreen() {
                       {session.sleepScore}
                     </Text>
                     <Text style={[styles.sessionScoreUnit, { color: theme.textTertiary }]}>
-                      pts
+                      {tc("pts")}
                     </Text>
                   </View>
                 )}

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 
 import { withOpacity } from "@amanecer/shared-utils";
+import { useTranslation } from "react-i18next";
 
 import { shareAffirmation } from "../../features/affirmations/services/shareService";
 import { useTheme } from "../../shared/theme/ThemeProvider";
@@ -12,6 +13,8 @@ import { useTheme } from "../../shared/theme/ThemeProvider";
 export default function WallpaperPreviewScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("affirmations");
+  const { t: tc } = useTranslation("common");
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{
     text: string;
@@ -76,7 +79,7 @@ export default function WallpaperPreviewScreen() {
         ]}
       >
         <Text style={[styles.instructionsText, { color: theme.textSecondary }]}>
-          Toma una captura de pantalla y usala como fondo de pantalla
+          {t("wallpaperInstructions")}
         </Text>
 
         <View style={styles.actionsRow}>
@@ -84,11 +87,11 @@ export default function WallpaperPreviewScreen() {
             onPress={handleShare}
             style={[styles.actionButton, { backgroundColor: theme.primary }]}
             accessibilityRole="button"
-            accessibilityLabel="Compartir afirmacion"
+            accessibilityLabel={t("share")}
           >
             <Ionicons name="share-outline" size={20} color={theme.primaryText} />
             <Text style={[styles.actionButtonText, { color: theme.primaryText }]}>
-              Compartir
+              {t("shareButton")}
             </Text>
           </Pressable>
 
@@ -99,11 +102,11 @@ export default function WallpaperPreviewScreen() {
               { backgroundColor: withOpacity(theme.text, 0.08) },
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Volver"
+            accessibilityLabel={tc("back")}
           >
             <Ionicons name="arrow-back" size={20} color={theme.text} />
             <Text style={[styles.actionButtonText, { color: theme.text }]}>
-              Volver
+              {tc("back")}
             </Text>
           </Pressable>
         </View>

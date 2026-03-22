@@ -7,6 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { spacing, typography } from "@amanecer/ui";
 import { withOpacity } from "@amanecer/shared-utils";
 import type { Chronotype } from "@amanecer/shared-types";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "../../shared/components/Button";
 import { useTheme } from "../../shared/theme/ThemeProvider";
@@ -15,34 +16,21 @@ import { Preferences } from "../../shared/services/storage";
 type ChronotypeOption = {
   value: Chronotype;
   icon: string;
-  label: string;
-  description: string;
+  labelKey: "earlyBird" | "intermediate" | "nightOwl";
+  descKey: "earlyBirdDesc" | "intermediateDesc" | "nightOwlDesc";
 };
 
 const CHRONOTYPE_OPTIONS: ChronotypeOption[] = [
-  {
-    value: "early_bird",
-    icon: "\u{1F305}",
-    label: "Alondra",
-    description: "Me levanto temprano con energ\u{00ED}a",
-  },
-  {
-    value: "intermediate",
-    icon: "\u{2696}\u{FE0F}",
-    label: "Intermedio",
-    description: "Ni muy temprano ni muy tarde",
-  },
-  {
-    value: "night_owl",
-    icon: "\u{1F319}",
-    label: "B\u{00FA}ho",
-    description: "Soy m\u{00E1}s productivo/a de noche",
-  },
+  { value: "early_bird", icon: "\u{1F305}", labelKey: "earlyBird", descKey: "earlyBirdDesc" },
+  { value: "intermediate", icon: "\u{2696}\u{FE0F}", labelKey: "intermediate", descKey: "intermediateDesc" },
+  { value: "night_owl", icon: "\u{1F319}", labelKey: "nightOwl", descKey: "nightOwlDesc" },
 ];
 
 export default function ChronotypeScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("onboarding");
+  const { t: tc } = useTranslation("common");
   const [selected, setSelected] = useState<Chronotype | null>(null);
 
   const handleSelect = (value: Chronotype) => {
@@ -62,16 +50,16 @@ export default function ChronotypeScreen() {
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Volver"
+          accessibilityLabel={tc("back")}
           style={styles.backButton}
         >
           <Ionicons name="arrow-back" size={24} color={theme.text} />
         </Pressable>
         <Text style={[styles.title, { color: theme.text }]}>
-          {"\u{00BF}"}Cu{"\u{00E1}"}l es tu ritmo natural?
+          {t("chronotypeTitle")}
         </Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-          Esto nos ayuda a personalizar tus alarmas y recordatorios
+          {t("chronotypeSubtitle")}
         </Text>
 
         <View style={styles.options}>
@@ -82,7 +70,7 @@ export default function ChronotypeScreen() {
                 key={option.value}
                 onPress={() => handleSelect(option.value)}
                 accessibilityRole="button"
-                accessibilityLabel={`${option.label}: ${option.description}`}
+                accessibilityLabel={`${t(option.labelKey)}: ${t(option.descKey)}`}
                 accessibilityState={{ selected: isSelected }}
                 style={({ pressed }) => [
                   styles.optionCard,
@@ -105,10 +93,10 @@ export default function ChronotypeScreen() {
                       { color: isSelected ? theme.primary : theme.text },
                     ]}
                   >
-                    {option.label}
+                    {t(option.labelKey)}
                   </Text>
                   <Text style={[styles.optionDescription, { color: theme.textSecondary }]}>
-                    {option.description}
+                    {t(option.descKey)}
                   </Text>
                 </View>
               </Pressable>
@@ -119,7 +107,7 @@ export default function ChronotypeScreen() {
 
       <View style={styles.footer}>
         <Button
-          title="Siguiente"
+          title={tc("next")}
           onPress={handleNext}
           disabled={!selected}
           size="lg"

@@ -17,6 +17,7 @@ import * as Haptics from "expo-haptics";
 import type { MoodLevel } from "@amanecer/shared-types";
 import { colors } from "@amanecer/ui";
 import { getPromptCategory, withOpacity } from "@amanecer/shared-utils";
+import { useTranslation } from "react-i18next";
 
 import { PhotoPicker } from "../../features/gratitude/components/PhotoPicker";
 import { VoiceRecorder } from "../../features/gratitude/components/VoiceRecorder";
@@ -26,20 +27,17 @@ import { ScreenContainer } from "../../shared/components/ScreenContainer";
 import { ScreenHeader } from "../../shared/components/ScreenHeader";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 
-const PREDEFINED_TAGS = [
-  "Personas",
-  "Naturaleza",
-  "Logros",
-  "Momentos",
-  "Salud",
-] as const;
+const TAG_KEYS = ["tagsPeople", "tagsNature", "tagsAchievements", "tagsMoments", "tagsHealth"] as const;
 
 const MAX_CONTENT_LENGTH = 2000;
 
 export default function CreateGratitudeScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("gratitude");
+  const { t: tc } = useTranslation("common");
   const inputRef = useRef<TextInput>(null);
+  const PREDEFINED_TAGS = TAG_KEYS.map((key) => t(key));
 
   const [content, setContent] = useState("");
   const [selectedMood, setSelectedMood] = useState<MoodLevel | null>(null);
@@ -100,11 +98,11 @@ export default function CreateGratitudeScreen() {
   ): string => {
     switch (category) {
       case "morning":
-        return "Reflexión matutina";
+        return t("morningReflection");
       case "evening":
-        return "Reflexión nocturna";
+        return t("nightReflection");
       default:
-        return "Momento de gratitud";
+        return t("gratitudeMoment");
     }
   };
 
@@ -112,7 +110,7 @@ export default function CreateGratitudeScreen() {
     return (
       <ScreenContainer scrollable={false}>
         <ScreenHeader
-          title="Nueva entrada"
+          title={t("newEntry")}
           action={
             <Pressable onPress={() => router.back()}>
               <Ionicons name="close" size={24} color={theme.text} />
@@ -122,7 +120,7 @@ export default function CreateGratitudeScreen() {
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={theme.primary} />
           <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
-            Preparando...
+            {t("preparing")}
           </Text>
         </View>
       </ScreenContainer>
@@ -144,7 +142,7 @@ export default function CreateGratitudeScreen() {
         >
           {/* Header */}
           <ScreenHeader
-            title="Nueva entrada"
+            title={t("newEntry")}
             action={
               <Pressable
                 onPress={() => router.back()}
@@ -174,7 +172,7 @@ export default function CreateGratitudeScreen() {
               </Text>
             </View>
             <Text style={[styles.promptText, { color: theme.text }]}>
-              {todayPrompt?.text ?? "¿Qué te hace sentir agradecido/a hoy?"}
+              {todayPrompt?.text ?? t("defaultPrompt")}
             </Text>
             <Pressable
               onPress={handleChangePrompt}
@@ -191,7 +189,7 @@ export default function CreateGratitudeScreen() {
                   { color: theme.textSecondary },
                 ]}
               >
-                Cambiar prompt
+                {t("changePrompt")}
               </Text>
             </Pressable>
           </View>
@@ -199,7 +197,7 @@ export default function CreateGratitudeScreen() {
           {/* Mood section */}
           <View style={styles.section}>
             <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>
-              ¿Cómo te sientes?
+              {t("howDoYouFeel")}
             </Text>
             <MoodSelector
               selected={selectedMood}
@@ -221,8 +219,8 @@ export default function CreateGratitudeScreen() {
               ]}
               placeholder={
                 todayPrompt?.text
-                  ? "Escribe tu reflexión..."
-                  : "¿Qué te hace sentir agradecido/a?"
+                  ? t("writeReflection")
+                  : t("writeGratitude")
               }
               placeholderTextColor={theme.textTertiary}
               multiline
@@ -230,7 +228,7 @@ export default function CreateGratitudeScreen() {
               value={content}
               onChangeText={setContent}
               textAlignVertical="top"
-              accessibilityLabel="Escribe tu reflexión de gratitud"
+              accessibilityLabel={t("writeReflectionAccessibility")}
             />
             <Text
               style={[styles.charCount, { color: theme.textTertiary }]}
@@ -242,7 +240,7 @@ export default function CreateGratitudeScreen() {
           {/* Voice note section */}
           <View style={styles.section}>
             <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>
-              O graba tu gratitud
+              {t("orRecord")}
             </Text>
             <VoiceRecorder onRecorded={setVoiceNoteUri} />
           </View>
@@ -250,7 +248,7 @@ export default function CreateGratitudeScreen() {
           {/* Photo section */}
           <View style={styles.section}>
             <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>
-              Agrega una foto
+              {t("addPhoto")}
             </Text>
             <PhotoPicker photoUris={photoUris} onPhotosChange={setPhotoUris} />
           </View>
@@ -258,7 +256,7 @@ export default function CreateGratitudeScreen() {
           {/* Tags section */}
           <View style={styles.section}>
             <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>
-              Etiquetas
+              {t("tagsLabel")}
             </Text>
             <View style={styles.tagsRow}>
               {PREDEFINED_TAGS.map((tag) => {
@@ -326,7 +324,7 @@ export default function CreateGratitudeScreen() {
             onPress={() => void handleSave()}
             disabled={!content.trim() || isSaving}
             accessibilityRole="button"
-            accessibilityLabel="Guardar entrada de gratitud"
+            accessibilityLabel={t("saveEntry")}
             accessibilityState={{ disabled: !content.trim() || isSaving }}
             style={[
               styles.saveButton,
@@ -351,7 +349,7 @@ export default function CreateGratitudeScreen() {
                   },
                 ]}
               >
-                Guardar
+                {tc("save")}
               </Text>
             )}
           </Pressable>

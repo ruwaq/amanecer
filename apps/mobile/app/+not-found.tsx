@@ -1,22 +1,24 @@
 import { Link, Stack } from "expo-router";
 import { StyleSheet, Text } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { ScreenContainer } from "../shared/components/ScreenContainer";
 import { useTheme } from "../shared/theme/ThemeProvider";
 
 export default function NotFoundScreen() {
   const theme = useTheme();
+  const { t } = useTranslation("common");
 
   return (
     <>
       <Stack.Screen options={{ title: "Oops!" }} />
       <ScreenContainer scrollable={false} style={styles.container}>
         <Text style={[styles.title, { color: theme.text }]}>
-          Esta pantalla no existe.
+          {t("error")}
         </Text>
         <Link href="/(tabs)/sleep" style={styles.link}>
           <Text style={[styles.linkText, { color: theme.primary }]}>
-            Volver al inicio
+            {t("back")}
           </Text>
         </Link>
       </ScreenContainer>

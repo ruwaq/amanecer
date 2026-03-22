@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
+import { useTranslation } from "react-i18next";
 
 import { withOpacity } from "@amanecer/shared-utils";
 
@@ -9,6 +10,7 @@ import {
   getStats,
   type ProfileStats,
 } from "../../features/profile/services/statsService";
+import { SleepPatterns } from "../../features/sleep/components/SleepPatterns";
 import { Card } from "../../shared/components/Card";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
 import { ScreenHeader } from "../../shared/components/ScreenHeader";
@@ -78,6 +80,8 @@ function SettingRow({
 
 export default function ProfileScreen() {
   const theme = useTheme();
+  const { t } = useTranslation("profile");
+  const { i18n } = useTranslation();
   const themeMode = useThemeStore((s) => s.mode);
   const setThemeMode = useThemeStore((s) => s.setMode);
 
@@ -95,12 +99,12 @@ export default function ProfileScreen() {
       setStats(result);
     } catch (err) {
       setStatsError(
-        err instanceof Error ? err.message : "Error al cargar estadisticas",
+        err instanceof Error ? err.message : t("statsError"),
       );
     } finally {
       setStatsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void loadStats();
@@ -111,9 +115,17 @@ export default function ProfileScreen() {
     return String(value);
   };
 
+  const currentLanguage = i18n.language === "en" ? t("languageEnglish") : t("languageSpanish");
+
+  const handleLanguageToggle = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const nextLang = i18n.language === "es" ? "en" : "es";
+    void i18n.changeLanguage(nextLang);
+  };
+
   return (
     <ScreenContainer>
-      <ScreenHeader title="Perfil" />
+      <ScreenHeader title={t("title")} />
 
       {/* Stats Summary */}
       <View style={styles.statsRow}>
@@ -129,47 +141,30 @@ export default function ProfileScreen() {
           </View>
         ) : (
           [
-            {
-              value: formatStatValue(stats?.totalNights),
-              label: "Noches",
-              icon: "moon" as const,
-            },
-            {
-              value: formatStatValue(stats?.avgSleepScore),
-              label: "Score prom.",
-              icon: "star" as const,
-            },
-            {
-              value: formatStatValue(stats?.totalAffirmationsViewed),
-              label: "Afirmaciones",
-              icon: "sunny" as const,
-            },
-            {
-              value: formatStatValue(stats?.totalGratitudeEntries),
-              label: "Gratitudes",
-              icon: "heart" as const,
-            },
+            { value: formatStatValue(stats?.totalNights), label: t("statNights"), icon: "moon" as const },
+            { value: formatStatValue(stats?.avgSleepScore), label: t("statAvgScore"), icon: "star" as const },
+            { value: formatStatValue(stats?.totalAffirmationsViewed), label: t("statAffirmations"), icon: "sunny" as const },
+            { value: formatStatValue(stats?.totalGratitudeEntries), label: t("statGratitudes"), icon: "heart" as const },
           ].map((stat) => (
             <Card key={stat.label} style={styles.statCard}>
               <Ionicons name={stat.icon} size={18} color={theme.primary} />
-              <Text style={[styles.statValue, { color: theme.text }]}>
-                {stat.value}
-              </Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>
-                {stat.label}
-              </Text>
+              <Text style={[styles.statValue, { color: theme.text }]}>{stat.value}</Text>
+              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>{stat.label}</Text>
             </Card>
           ))
         )}
       </View>
 
+      {/* Sleep Patterns */}
+      <SleepPatterns />
+
       {/* General Settings */}
-      <SectionTitle title="General" />
+      <SectionTitle title={t("general")} />
       <Card style={styles.settingsCard}>
         <SettingRow
           icon="color-palette-outline"
-          label="Tema"
-          value={themeMode === "auto" ? "Auto" : themeMode === "dark" ? "Oscuro" : "Claro"}
+          label={t("theme")}
+          value={themeMode === "auto" ? t("themeAuto") : themeMode === "dark" ? t("themeDark") : t("themeLight")}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             const modes = ["auto", "light", "dark"] as const;
@@ -179,149 +174,65 @@ export default function ProfileScreen() {
           }}
         />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="language-outline" label="Idioma" value="Espanol" />
+        <SettingRow icon="language-outline" label={t("language")} value={currentLanguage} onPress={handleLanguageToggle} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="time-outline" label="Cronotipo" value="Intermedio" />
+        <SettingRow icon="time-outline" label={t("chronotype")} value={t("chronotypeIntermediate")} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="globe-outline" label="Zona horaria" value="Auto" />
+        <SettingRow icon="globe-outline" label={t("timezone")} value={t("timezoneAuto")} />
       </Card>
 
       {/* Notifications */}
-      <SectionTitle title="Notificaciones" />
+      <SectionTitle title={t("notifications")} />
       <Card style={styles.settingsCard}>
-        <SettingRow
-          icon="notifications-outline"
-          label="Notificaciones"
-          isSwitch
-          switchValue={notifications}
-          onSwitchChange={setNotifications}
-        />
+        <SettingRow icon="notifications-outline" label={t("notifications")} isSwitch switchValue={notifications} onSwitchChange={setNotifications} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow
-          icon="bed-outline"
-          label="Recordatorio de dormir"
-          value="22:30"
-        />
+        <SettingRow icon="bed-outline" label={t("sleepReminder")} value="22:30" />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow
-          icon="sunny-outline"
-          label="Afirmacion matutina"
-          value="15min despues"
-        />
+        <SettingRow icon="sunny-outline" label={t("morningAffirmation")} value={t("afterWake")} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow
-          icon="heart-outline"
-          label="Gratitud"
-          value="Mar, Jue, Sab"
-        />
+        <SettingRow icon="heart-outline" label={t("gratitudeReminder")} value={t("gratitudeDays")} />
       </Card>
 
       {/* AI & Privacy */}
-      <SectionTitle title="IA y Privacidad" />
+      <SectionTitle title={t("aiAndPrivacy")} />
       <Card style={styles.settingsCard}>
-        <SettingRow
-          icon="sparkles-outline"
-          label="Coach IA"
-          isSwitch
-          switchValue={aiCoach}
-          onSwitchChange={setAiCoach}
-        />
+        <SettingRow icon="sparkles-outline" label={t("aiCoach")} isSwitch switchValue={aiCoach} onSwitchChange={setAiCoach} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="shield-checkmark-outline" label="Privacidad" />
+        <SettingRow icon="shield-checkmark-outline" label={t("privacy")} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="download-outline" label="Exportar mis datos" />
+        <SettingRow icon="download-outline" label={t("exportData")} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="trash-outline" label="Eliminar cuenta" />
+        <SettingRow icon="trash-outline" label={t("deleteAccount")} />
       </Card>
 
       {/* About */}
-      <SectionTitle title="Acerca de" />
+      <SectionTitle title={t("about")} />
       <Card style={styles.settingsCard}>
-        <SettingRow icon="information-circle-outline" label="Version" value="0.1.0" />
+        <SettingRow icon="information-circle-outline" label={t("version")} value="0.1.0" />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="document-text-outline" label="Licencias" />
+        <SettingRow icon="document-text-outline" label={t("licenses")} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="help-circle-outline" label="Ayuda" />
+        <SettingRow icon="help-circle-outline" label={t("help")} />
       </Card>
 
-      <Text style={[styles.footer, { color: theme.textTertiary }]}>
-        Amanecer v0.1.0 — Hecho con carino
-      </Text>
+      <Text style={[styles.footer, { color: theme.textTertiary }]}>{t("footer")}</Text>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  statsRow: {
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: 24,
-  },
-  statsLoadingContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 24,
-  },
-  statsErrorText: {
-    fontSize: 12,
-    textAlign: "center",
-  },
-  statCard: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 14,
-    paddingHorizontal: 4,
-    gap: 4,
-  },
-  statValue: {
-    fontSize: 22,
-    fontWeight: "bold",
-  },
-  statLabel: {
-    fontSize: 10,
-    textAlign: "center",
-  },
-  settingsCard: {
-    padding: 0,
-    marginBottom: 24,
-    overflow: "hidden",
-  },
-  settingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    minHeight: 52,
-  },
-  settingIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 12,
-  },
-  settingLabel: {
-    flex: 1,
-    fontSize: 15,
-  },
-  settingRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  settingValue: {
-    fontSize: 14,
-  },
-  divider: {
-    height: 1,
-    marginLeft: 62,
-  },
-  footer: {
-    textAlign: "center",
-    fontSize: 12,
-    marginTop: 8,
-    marginBottom: 20,
-  },
+  statsRow: { flexDirection: "row", gap: 10, marginBottom: 24 },
+  statsLoadingContainer: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 24 },
+  statsErrorText: { fontSize: 12, textAlign: "center" },
+  statCard: { flex: 1, alignItems: "center", paddingVertical: 14, paddingHorizontal: 4, gap: 4 },
+  statValue: { fontSize: 22, fontWeight: "bold" },
+  statLabel: { fontSize: 10, textAlign: "center" },
+  settingsCard: { padding: 0, marginBottom: 24, overflow: "hidden" },
+  settingRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 14, minHeight: 52 },
+  settingIcon: { width: 34, height: 34, borderRadius: 8, alignItems: "center", justifyContent: "center", marginRight: 12 },
+  settingLabel: { flex: 1, fontSize: 15 },
+  settingRight: { flexDirection: "row", alignItems: "center", gap: 4 },
+  settingValue: { fontSize: 14 },
+  divider: { height: 1, marginLeft: 62 },
+  footer: { textAlign: "center", fontSize: 12, marginTop: 8, marginBottom: 20 },
 });

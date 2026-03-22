@@ -1,14 +1,15 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
+import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../theme/ThemeProvider";
 
-const MOODS = [
-  { level: 1, emoji: "😔", label: "Mal" },
-  { level: 2, emoji: "😕", label: "Bajo" },
-  { level: 3, emoji: "😐", label: "Normal" },
-  { level: 4, emoji: "🙂", label: "Bien" },
-  { level: 5, emoji: "😊", label: "Genial" },
+const MOOD_KEYS = [
+  { level: 1, emoji: "😔", key: "moods.bad" },
+  { level: 2, emoji: "😕", key: "moods.low" },
+  { level: 3, emoji: "😐", key: "moods.normal" },
+  { level: 4, emoji: "🙂", key: "moods.good" },
+  { level: 5, emoji: "😊", key: "moods.great" },
 ] as const;
 
 type MoodSelectorProps = {
@@ -18,6 +19,13 @@ type MoodSelectorProps = {
 
 export function MoodSelector({ selected, onSelect }: MoodSelectorProps) {
   const theme = useTheme();
+  const { t } = useTranslation("common");
+
+  const MOODS = MOOD_KEYS.map((m) => ({
+    level: m.level,
+    emoji: m.emoji,
+    label: t(m.key),
+  }));
 
   const handleSelect = (level: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -33,7 +41,7 @@ export function MoodSelector({ selected, onSelect }: MoodSelectorProps) {
             key={mood.level}
             onPress={() => handleSelect(mood.level)}
             accessibilityRole="button"
-            accessibilityLabel={`${mood.label}, nivel ${mood.level} de 5`}
+            accessibilityLabel={t("moodAccessibility", { label: mood.label, level: mood.level })}
             accessibilityState={{ selected: isSelected }}
             style={[
               styles.mood,

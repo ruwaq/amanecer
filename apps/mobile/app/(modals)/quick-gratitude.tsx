@@ -16,6 +16,7 @@ import * as Haptics from "expo-haptics";
 
 import type { MoodLevel } from "@amanecer/shared-types";
 import { withOpacity } from "@amanecer/shared-utils";
+import { useTranslation } from "react-i18next";
 
 import { useGratitudeStore } from "../../features/gratitude/stores/gratitudeStore";
 import { MoodSelector } from "../../shared/components/MoodSelector";
@@ -24,6 +25,8 @@ import { useTheme } from "../../shared/theme/ThemeProvider";
 export default function QuickGratitudeScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("gratitude");
+  const { t: tc } = useTranslation("common");
   const [selectedMood, setSelectedMood] = useState<MoodLevel | null>(null);
   const [entry, setEntry] = useState("");
   const [saved, setSaved] = useState(false);
@@ -53,9 +56,9 @@ export default function QuickGratitudeScreen() {
     return (
       <View style={[styles.container, { backgroundColor: theme.background }]}>
         <Ionicons name="checkmark-circle" size={64} color={theme.accent} />
-        <Text style={[styles.savedText, { color: theme.text }]}>Guardado</Text>
+        <Text style={[styles.savedText, { color: theme.text }]}>{t("saved")}</Text>
         <Text style={[styles.savedSub, { color: theme.textSecondary }]}>
-          Gracias por cultivar gratitud
+          {t("thanksCultivating")}
         </Text>
       </View>
     );
@@ -74,7 +77,7 @@ export default function QuickGratitudeScreen() {
       {/* Handle bar */}
       <View style={[styles.handle, { backgroundColor: theme.border }]} />
 
-      <Text style={[styles.title, { color: theme.text }]}>Momento de gratitud</Text>
+      <Text style={[styles.title, { color: theme.text }]}>{t("quickTitle")}</Text>
 
       {/* Prompt */}
       <View
@@ -88,13 +91,13 @@ export default function QuickGratitudeScreen() {
       >
         <Ionicons name="sparkles" size={16} color={theme.primary} importantForAccessibility="no" />
         <Text style={[styles.prompt, { color: theme.text }]}>
-          {todayPrompt?.text ?? "¿Qué te hace sentir agradecido/a hoy?"}
+          {todayPrompt?.text ?? t("defaultPrompt")}
         </Text>
       </View>
 
       {/* Mood selector */}
       <Text style={[styles.moodLabel, { color: theme.textSecondary }]}>
-        ¿Cómo te sientes?
+        {t("howDoYouFeel")}
       </Text>
       <MoodSelector selected={selectedMood} onSelect={(level) => setSelectedMood(level as MoodLevel)} />
 
@@ -108,13 +111,13 @@ export default function QuickGratitudeScreen() {
             borderColor: theme.border,
           },
         ]}
-        placeholder="Escribe tu gratitud..."
+        placeholder={t("writeGratitudePlaceholder")}
         placeholderTextColor={theme.textTertiary}
         multiline
         value={entry}
         onChangeText={setEntry}
         autoFocus
-        accessibilityLabel="Escribe tu gratitud"
+        accessibilityLabel={t("writeGratitudeAccessibility")}
       />
 
       {/* Save button */}
@@ -122,7 +125,7 @@ export default function QuickGratitudeScreen() {
         onPress={() => void handleSave()}
         disabled={!entry.trim() || isSaving}
         accessibilityRole="button"
-        accessibilityLabel="Guardar gratitud"
+        accessibilityLabel={tc("save")}
         accessibilityState={{ disabled: !entry.trim() || isSaving }}
         style={[
           styles.saveButton,
@@ -149,7 +152,7 @@ export default function QuickGratitudeScreen() {
                 },
               ]}
             >
-              Guardar
+              {tc("save")}
             </Text>
           </>
         )}

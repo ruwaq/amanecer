@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { spacing, typography } from "@amanecer/ui";
 import { withOpacity } from "@amanecer/shared-utils";
@@ -7,23 +8,24 @@ import { withOpacity } from "@amanecer/shared-utils";
 import { Button } from "../../shared/components/Button";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 
-const VALUE_PROPS = [
-  { icon: "\u{1F319}", text: "Despertador inteligente que respeta tu sue\u{00F1}o" },
-  { icon: "\u{2728}", text: "Afirmaciones que transforman tu d\u{00ED}a" },
-  { icon: "\u{1F4D6}", text: "Gratitud basada en ciencia" },
-] as const;
-
 export default function WelcomeScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("onboarding");
+
+  const VALUE_PROPS = [
+    { icon: "\u{1F319}", text: t("valueProp1") },
+    { icon: "\u{2728}", text: t("valueProp2") },
+    { icon: "\u{1F4D6}", text: t("valueProp3") },
+  ] as const;
 
   return (
     <View style={styles.container}>
       <View style={styles.hero}>
         <Text style={styles.sunEmoji}>{"\u{1F305}"}</Text>
-        <Text style={[styles.appName, { color: theme.primary }]}>Amanecer</Text>
+        <Text style={[styles.appName, { color: theme.primary }]}>{t("appName")}</Text>
         <Text style={[styles.tagline, { color: theme.textSecondary }]}>
-          Despierta con prop{"\u{00F3}"}sito. Duerme en paz.
+          {t("tagline")}
         </Text>
       </View>
 
@@ -46,7 +48,7 @@ export default function WelcomeScreen() {
 
       <View style={styles.footer}>
         <Button
-          title="Comenzar"
+          title={t("getStarted")}
           onPress={() => router.push("/(onboarding)/chronotype")}
           size="lg"
         />

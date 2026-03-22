@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
+import { useTranslation } from "react-i18next";
 
 import { colors } from "@amanecer/ui";
 import { getTimeOfDay, withOpacity } from "@amanecer/shared-utils";
@@ -19,6 +20,8 @@ const GARDEN_EMOJIS = ["🌱", "🌿", "🌻", "🌳", "🌺"];
 export default function GratitudeScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("gratitude");
+  const { t: tc } = useTranslation("common");
 
   const todayPrompt = useGratitudeStore((s) => s.todayPrompt);
   const recentEntries = useGratitudeStore((s) => s.recentEntries);
@@ -40,19 +43,19 @@ export default function GratitudeScreen() {
     const diffMs = now.getTime() - entryDate.getTime();
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 
-    if (diffDays === 0) return "Hoy";
-    if (diffDays === 1) return "Ayer";
-    return `Hace ${diffDays} días`;
+    if (diffDays === 0) return tc("today");
+    if (diffDays === 1) return tc("yesterday");
+    return tc("daysAgo", { count: diffDays });
   };
 
   if (isLoading) {
     return (
       <ScreenContainer>
-        <ScreenHeader title="Gratitud" />
+        <ScreenHeader title={t("title")} />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={theme.primary} />
           <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
-            Cargando gratitud...
+            {t("loadingGratitude")}
           </Text>
         </View>
       </ScreenContainer>
@@ -62,7 +65,7 @@ export default function GratitudeScreen() {
   if (error && recentEntries.length === 0) {
     return (
       <ScreenContainer>
-        <ScreenHeader title="Gratitud" />
+        <ScreenHeader title={t("title")} />
         <View style={styles.centered}>
           <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
           <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
@@ -73,7 +76,7 @@ export default function GratitudeScreen() {
 
   return (
     <ScreenContainer>
-      <ScreenHeader title="Gratitud" />
+      <ScreenHeader title={t("title")} />
 
       {/* Garden / Streak Card */}
       <Card variant="elevated" style={styles.gardenCard}>
@@ -83,13 +86,13 @@ export default function GratitudeScreen() {
               {GARDEN_EMOJIS[Math.min(gardenLevel, GARDEN_EMOJIS.length - 1)]}
             </Text>
             <Text style={[styles.gardenLevel, { color: theme.accent }]}>
-              Nivel {gardenLevel}
+              {t("level", { level: gardenLevel })}
             </Text>
           </View>
           <View style={styles.gardenStats}>
             <Text style={[styles.streakNumber, { color: theme.text }]}>{currentStreak}</Text>
             <Text style={[styles.streakLabel, { color: theme.textSecondary }]}>
-              días cultivando
+              {t("daysCultivating")}
             </Text>
           </View>
         </View>
@@ -114,11 +117,11 @@ export default function GratitudeScreen() {
         <View style={styles.promptHeader}>
           <Ionicons name="sparkles" size={18} color={theme.primary} />
           <Text style={[styles.promptLabel, { color: theme.primary }]}>
-            {timeOfDay === "morning" ? "Reflexión matutina" : timeOfDay === "night" ? "Reflexión nocturna" : "Momento de gratitud"}
+            {timeOfDay === "morning" ? t("morningReflection") : timeOfDay === "night" ? t("nightReflection") : t("gratitudeMoment")}
           </Text>
         </View>
         <Text style={[styles.promptText, { color: theme.text }]}>
-          {todayPrompt?.text ?? "¿Qué te hace sentir agradecido/a hoy?"}
+          {todayPrompt?.text ?? t("defaultPrompt")}
         </Text>
 
         <Pressable
@@ -127,23 +130,23 @@ export default function GratitudeScreen() {
             router.push("/gratitude/create");
           }}
           accessibilityRole="button"
-          accessibilityLabel="Responder al prompt de gratitud"
+          accessibilityLabel={t("respondAccessibility")}
           style={[styles.respondButton, { backgroundColor: theme.primary }]}
         >
           <Ionicons name="create-outline" size={18} color={theme.primaryText} />
           <Text style={[styles.respondText, { color: theme.primaryText }]}>
-            Responder
+            {t("respond")}
           </Text>
         </Pressable>
       </Card>
 
       {/* Recent entries */}
-      <SectionTitle title="Entradas recientes" />
+      <SectionTitle title={t("recentEntries")} />
       {recentEntries.length === 0 ? (
         <Card variant="outlined" style={styles.emptyCard}>
           <Ionicons name="leaf-outline" size={40} color={theme.textTertiary} />
           <Text style={[styles.emptyText, { color: theme.textTertiary }]}>
-            Aún no tienes entradas. Escribe tu primera gratitud para empezar a cultivar.
+            {t("noEntries")}
           </Text>
         </Card>
       ) : (
@@ -152,7 +155,7 @@ export default function GratitudeScreen() {
             key={e.id}
             onPress={() => router.push(`/gratitude/${e.id}`)}
             accessibilityRole="button"
-            accessibilityLabel={`Entrada de gratitud del ${formatEntryDate(e.createdAt)}`}
+            accessibilityLabel={t("entryAccessibility", { date: formatEntryDate(e.createdAt) })}
           >
             <Card style={styles.entryCard}>
               <View style={styles.entryHeader}>

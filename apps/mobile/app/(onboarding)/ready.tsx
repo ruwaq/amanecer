@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { spacing, typography } from "@amanecer/ui";
 import { withOpacity } from "@amanecer/shared-utils";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "../../shared/components/Button";
 import { Card } from "../../shared/components/Card";
@@ -12,24 +13,25 @@ import { Preferences } from "../../shared/services/storage";
 import { notificationService } from "../../shared/services/notificationService";
 import { getTodayAffirmation } from "../../features/affirmations/services/affirmationService";
 
-const CHRONOTYPE_LABELS: Record<string, string> = {
-  early_bird: "\u{1F305} Alondra",
-  intermediate: "\u{2696}\u{FE0F} Intermedio",
-  night_owl: "\u{1F319} B\u{00FA}ho",
-};
-
-const GOAL_LABELS: Record<string, string> = {
-  better_sleep: "\u{1F319} Dormir mejor",
-  wake_energy: "\u{26A1} Despertar con energ\u{00ED}a",
-  reduce_stress: "\u{1F9D8} Reducir estr\u{00E9}s",
-  be_positive: "\u{2728} Ser m\u{00E1}s positivo/a",
-  practice_gratitude: "\u{1F64F} Practicar gratitud",
-  build_habits: "\u{1F331} Crear mejores h\u{00E1}bitos",
-};
-
 export default function ReadyScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("onboarding");
+
+  const CHRONOTYPE_LABELS: Record<string, string> = {
+    early_bird: `\u{1F305} ${t("chronotypeEarlyBirdLabel")}`,
+    intermediate: `\u{2696}\u{FE0F} ${t("chronotypeIntermediateLabel")}`,
+    night_owl: `\u{1F319} ${t("chronotypeNightOwlLabel")}`,
+  };
+
+  const GOAL_LABELS: Record<string, string> = {
+    better_sleep: `\u{1F319} ${t("goalBetterSleep")}`,
+    wake_energy: `\u{26A1} ${t("goalWakeEnergy")}`,
+    reduce_stress: `\u{1F9D8} ${t("goalReduceStress")}`,
+    be_positive: `\u{2728} ${t("goalBePositive")}`,
+    practice_gratitude: `\u{1F64F} ${t("goalPracticeGratitude")}`,
+    build_habits: `\u{1F331} ${t("goalBuildHabits")}`,
+  };
   const [affirmation, setAffirmation] = useState<string | null>(null);
 
   const chronotype = Preferences.getChronotype();
@@ -61,20 +63,20 @@ export default function ReadyScreen() {
       <View style={styles.content}>
         <Text style={styles.celebrateEmoji}>{"\u{1F389}"}</Text>
         <Text style={[styles.title, { color: theme.text }]}>
-          {"\u{00A1}"}Todo listo!
+          {t("allSet")}
         </Text>
 
         <Card style={styles.summaryCard}>
           <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>
-            Tu perfil
+            {t("yourProfile")}
           </Text>
           <Text style={[styles.summaryValue, { color: theme.text }]}>
-            {CHRONOTYPE_LABELS[chronotype] ?? "Intermedio"}
+            {CHRONOTYPE_LABELS[chronotype] ?? t("chronotypeIntermediateLabel")}
           </Text>
           {goals.length > 0 && (
             <>
               <Text style={[styles.summaryLabel, { color: theme.textSecondary, marginTop: spacing[3] }]}>
-                Tus objetivos
+                {t("yourGoals")}
               </Text>
               <View style={styles.goalTags}>
                 {goals.map((g) => (
@@ -104,7 +106,7 @@ export default function ReadyScreen() {
             ]}
           >
             <Text style={[styles.affirmationLabel, { color: theme.textSecondary }]}>
-              Tu primera afirmaci{"\u{00F3}"}n del d{"\u{00ED}"}a
+              {t("firstAffirmation")}
             </Text>
             <Text style={[styles.affirmationText, { color: theme.text }]}>
               {"\u{201C}"}{affirmation}{"\u{201D}"}
@@ -115,7 +117,7 @@ export default function ReadyScreen() {
 
       <View style={styles.footer}>
         <Button
-          title="Empezar"
+          title={t("letsGo")}
           onPress={handleStart}
           size="lg"
         />

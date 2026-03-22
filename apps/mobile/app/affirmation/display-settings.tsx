@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 
 import { withOpacity } from "@amanecer/shared-utils";
+import { useTranslation } from "react-i18next";
 
 import {
   getSurfaceSettings,
@@ -21,62 +22,25 @@ type SurfaceKey = keyof SurfaceSettings;
 type SurfaceInfo = {
   key: SurfaceKey;
   icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  description: string;
-  instructions: string | null;
+  labelKey: string;
+  descKey: string;
+  instructionsKey: string | null;
 };
 
 const SURFACES: SurfaceInfo[] = [
-  {
-    key: "wallpaper",
-    icon: "phone-portrait-outline",
-    label: "Wallpaper",
-    description: "Cambia tu fondo de pantalla con la afirmacion del dia",
-    instructions: null,
-  },
-  {
-    key: "notification",
-    icon: "notifications-outline",
-    label: "Notificacion",
-    description: "Recibe tu afirmacion como notificacion",
-    instructions: null,
-  },
-  {
-    key: "alarm",
-    icon: "alarm-outline",
-    label: "Alarma",
-    description: "Escribe la afirmacion para apagar la alarma",
-    instructions: null,
-  },
-  {
-    key: "widget",
-    icon: "grid-outline",
-    label: "Widget",
-    description: "Muestra la afirmacion en tu pantalla de inicio",
-    instructions:
-      "Para agregar el widget: manten presionada la pantalla de inicio > Widgets > Amanecer",
-  },
-  {
-    key: "aod",
-    icon: "eye-outline",
-    label: "Always-on Display",
-    description: "Muestra la afirmacion en tu pantalla siempre encendida",
-    instructions:
-      "Requiere que AOD este habilitado en Ajustes del sistema. Puede consumir bateria adicional.",
-  },
-  {
-    key: "lockScreen",
-    icon: "lock-closed-outline",
-    label: "Pantalla de bloqueo",
-    description: "Muestra la afirmacion en tu pantalla de bloqueo",
-    instructions:
-      "Se mostrara como notificacion fija en la pantalla de bloqueo.",
-  },
+  { key: "wallpaper", icon: "phone-portrait-outline", labelKey: "surfaceWallpaper", descKey: "surfaceWallpaperDesc", instructionsKey: null },
+  { key: "notification", icon: "notifications-outline", labelKey: "surfaceNotification", descKey: "surfaceNotificationDesc", instructionsKey: null },
+  { key: "alarm", icon: "alarm-outline", labelKey: "surfaceAlarm", descKey: "surfaceAlarmDesc", instructionsKey: null },
+  { key: "widget", icon: "grid-outline", labelKey: "surfaceWidget", descKey: "surfaceWidgetDesc", instructionsKey: "surfaceWidgetInstructions" },
+  { key: "aod", icon: "eye-outline", labelKey: "surfaceAodLabel", descKey: "surfaceAodDesc", instructionsKey: "surfaceAodInstructions" },
+  { key: "lockScreen", icon: "lock-closed-outline", labelKey: "surfaceLockScreenLabel", descKey: "surfaceLockScreenDesc", instructionsKey: "surfaceLockScreenInstructions" },
 ];
 
 export default function DisplaySettingsScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("affirmations");
+  const { t: tc } = useTranslation("common");
   const [settings, setSettings] = useState<SurfaceSettings>(
     getSurfaceSettings,
   );
@@ -95,12 +59,12 @@ export default function DisplaySettingsScreen() {
   return (
     <ScreenContainer>
       <ScreenHeader
-        title="Superficies"
+        title={t("surfacesSettingsTitle")}
         action={
           <Pressable
             onPress={() => router.back()}
             accessibilityRole="button"
-            accessibilityLabel="Cerrar"
+            accessibilityLabel={tc("close")}
             style={styles.closeButton}
           >
             <Ionicons name="close" size={24} color={theme.text} />
@@ -109,7 +73,7 @@ export default function DisplaySettingsScreen() {
       />
 
       <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-        Elige donde ver tu afirmacion del dia
+        {t("surfacesSubtitle")}
       </Text>
 
       {SURFACES.map((surface) => {
@@ -151,7 +115,7 @@ export default function DisplaySettingsScreen() {
                     },
                   ]}
                 >
-                  {surface.label}
+                  {t(surface.labelKey)}
                 </Text>
                 <Text
                   style={[
@@ -159,7 +123,7 @@ export default function DisplaySettingsScreen() {
                     { color: theme.textSecondary },
                   ]}
                 >
-                  {surface.description}
+                  {t(surface.descKey)}
                 </Text>
               </View>
 
@@ -171,11 +135,11 @@ export default function DisplaySettingsScreen() {
                   true: withOpacity(theme.primary, 0.4),
                 }}
                 thumbColor={isEnabled ? theme.primary : theme.textTertiary}
-                accessibilityLabel={`${isEnabled ? "Desactivar" : "Activar"} ${surface.label}`}
+                accessibilityLabel={isEnabled ? t("deactivateLabel", { surface: t(surface.labelKey) }) : t("activateLabel", { surface: t(surface.labelKey) })}
               />
             </View>
 
-            {isEnabled && surface.instructions ? (
+            {isEnabled && surface.instructionsKey ? (
               <View
                 style={[
                   styles.instructionsBox,
@@ -196,7 +160,7 @@ export default function DisplaySettingsScreen() {
                     { color: theme.textSecondary },
                   ]}
                 >
-                  {surface.instructions}
+                  {t(surface.instructionsKey ?? "")}
                 </Text>
               </View>
             ) : null}

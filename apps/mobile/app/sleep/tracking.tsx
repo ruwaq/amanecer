@@ -13,6 +13,7 @@ import {
 import { colors } from "@amanecer/ui";
 import { formatDuration, withOpacity } from "@amanecer/shared-utils";
 import type { SleepPhaseType } from "@amanecer/shared-types";
+import { useTranslation } from "react-i18next";
 
 import { useSleepTracking } from "../../features/sleep/hooks/useSleepTracking";
 
@@ -26,12 +27,7 @@ const PHASE_COLORS: Record<SleepPhaseType, string> = {
   rem: colors.lavender[500],
   wake: colors.neutral[500],
 };
-const PHASE_LABELS: Record<SleepPhaseType, string> = {
-  deep: "Sueño profundo",
-  light: "Sueño ligero",
-  rem: "REM",
-  wake: "Despierto",
-};
+// Phase labels are resolved via t() inside the component
 
 // ── Movement bar graph data ───────────────────────
 type BarSample = { phase: SleepPhaseType; timestamp: number };
@@ -41,6 +37,15 @@ export default function TrackingScreen() {
   useKeepAwake();
 
   const router = useRouter();
+  const { t } = useTranslation("sleep");
+  const { t: tc } = useTranslation("common");
+
+  const PHASE_LABELS: Record<SleepPhaseType, string> = {
+    deep: t("phaseDeep"),
+    light: t("phaseLight"),
+    rem: t("phaseRem"),
+    wake: t("phaseWake"),
+  };
   const {
     isTracking,
     elapsedTime,
@@ -101,7 +106,7 @@ export default function TrackingScreen() {
         if (mounted) {
           Alert.alert(
             "Error",
-            "No se pudo iniciar el rastreo del sueño. Verifica los permisos del acelerómetro.",
+            t("trackingError"),
             [{ text: "OK", onPress: () => router.back() }],
           );
         }
@@ -119,12 +124,12 @@ export default function TrackingScreen() {
 
   const handleStop = useCallback(() => {
     Alert.alert(
-      "Detener rastreo",
-      "¿Deseas detener el rastreo del sueño?",
+      t("stopTrackingTitle"),
+      t("stopTrackingMessage"),
       [
-        { text: "Cancelar", style: "cancel" },
+        { text: tc("cancel"), style: "cancel" },
         {
-          text: "Detener",
+          text: tc("stop"),
           style: "destructive",
           onPress: async () => {
             try {
@@ -176,7 +181,7 @@ export default function TrackingScreen() {
       <View style={styles.infoSection}>
         {isTracking && (
           <Text style={styles.elapsedText}>
-            Rastreando: {formatDuration(elapsedTime)}
+            {t("tracking", { duration: formatDuration(elapsedTime) })}
           </Text>
         )}
 
@@ -230,7 +235,7 @@ export default function TrackingScreen() {
             ),
           )}
         </View>
-        <Text style={styles.graphLabel}>Últimos 30 minutos</Text>
+        <Text style={styles.graphLabel}>{t("last30min")}</Text>
       </View>
 
       {/* Stop button */}
@@ -238,14 +243,14 @@ export default function TrackingScreen() {
         <Pressable
           onPress={handleStop}
           accessibilityRole="button"
-          accessibilityLabel="Detener rastreo del sueño"
+          accessibilityLabel={t("stopTrackingAccessibility")}
           style={({ pressed }) => [
             styles.stopButton,
             { opacity: pressed ? 0.7 : 1 },
           ]}
         >
           <Ionicons name="stop-circle-outline" size={24} color={CLOCK_DIM} />
-          <Text style={styles.stopText}>Parar</Text>
+          <Text style={styles.stopText}>{t("stopTracking")}</Text>
         </Pressable>
       </View>
     </View>
