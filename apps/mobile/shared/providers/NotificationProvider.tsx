@@ -44,7 +44,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     notificationService.setupChannels();
 
     // Setup response handler for notification taps
-    responseSubscription.current = notificationService.setupResponseHandler(router);
+    responseSubscription.current = notificationService.setupResponseHandler({
+      push: (href: string) => router.push(href as never),
+    });
 
     return () => {
       if (responseSubscription.current) {

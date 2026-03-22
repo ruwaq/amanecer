@@ -14,7 +14,7 @@ export default function NotFoundScreen() {
         <Text style={[styles.title, { color: theme.text }]}>
           Esta pantalla no existe.
         </Text>
-        <Link href="/" style={styles.link}>
+        <Link href="/(tabs)/sleep" style={styles.link}>
           <Text style={[styles.linkText, { color: theme.primary }]}>
             Volver al inicio
           </Text>
