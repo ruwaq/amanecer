@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import * as Haptics from "expo-haptics";
 
 import { colors } from "@amanecer/ui";
 import { getTimeOfDay, withOpacity } from "@amanecer/shared-utils";
@@ -121,7 +122,12 @@ export default function GratitudeScreen() {
         </Text>
 
         <Pressable
-          onPress={() => router.push("/gratitude/create")}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            router.push("/gratitude/create");
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Responder al prompt de gratitud"
           style={[styles.respondButton, { backgroundColor: theme.primary }]}
         >
           <Ionicons name="create-outline" size={18} color={theme.primaryText} />
@@ -145,17 +151,22 @@ export default function GratitudeScreen() {
           <Pressable
             key={e.id}
             onPress={() => router.push(`/gratitude/${e.id}`)}
+            accessibilityRole="button"
+            accessibilityLabel={`Entrada de gratitud del ${formatEntryDate(e.createdAt)}`}
           >
             <Card style={styles.entryCard}>
               <View style={styles.entryHeader}>
-                <Text style={styles.entryMood}>
+                <Text style={styles.entryMood} importantForAccessibility="no">
                   {e.mood === 5 ? "😊" : e.mood === 4 ? "🙂" : e.mood === 3 ? "😐" : e.mood === 2 ? "😔" : e.mood === 1 ? "😢" : "📝"}
                 </Text>
                 <Text style={[styles.entryDate, { color: theme.textTertiary }]}>
                   {formatEntryDate(e.createdAt)}
                 </Text>
               </View>
-              <Text style={[styles.entryContent, { color: theme.text }]}>
+              <Text
+                style={[styles.entryContent, { color: theme.text }]}
+                numberOfLines={3}
+              >
                 {e.content}
               </Text>
             </Card>

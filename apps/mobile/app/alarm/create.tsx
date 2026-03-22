@@ -4,6 +4,8 @@ import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +14,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import * as Haptics from "expo-haptics";
 
 import { formatTime, withOpacity } from "@amanecer/shared-utils";
 import type { CaptchaType } from "@amanecer/shared-types";
@@ -152,11 +155,32 @@ export default function CreateAlarmScreen() {
     return daysOfWeek.map((d) => DAY_LABELS[d]).join(", ");
   };
 
+  const handleToggleDay = (dayIndex: number) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    toggleDay(dayIndex);
+  };
+
   return (
-    <ScreenContainer>
+    <ScreenContainer scrollable={false}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
+      >
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
       {/* Header */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Cerrar"
+        >
           <Ionicons name="close" size={28} color={theme.text} />
         </Pressable>
         <Text style={[styles.headerTitle, { color: theme.text }]}>
@@ -175,6 +199,8 @@ export default function CreateAlarmScreen() {
           <View style={styles.timeColumn}>
             <Pressable
               onPress={() => adjustHour(1)}
+              accessibilityRole="button"
+              accessibilityLabel="Subir hora"
               style={[
                 styles.timeButton,
                 { backgroundColor: withOpacity(theme.primary, 0.1) },
@@ -187,6 +213,8 @@ export default function CreateAlarmScreen() {
             </Text>
             <Pressable
               onPress={() => adjustHour(-1)}
+              accessibilityRole="button"
+              accessibilityLabel="Bajar hora"
               style={[
                 styles.timeButton,
                 { backgroundColor: withOpacity(theme.primary, 0.1) },
@@ -202,6 +230,8 @@ export default function CreateAlarmScreen() {
           <View style={styles.timeColumn}>
             <Pressable
               onPress={() => adjustMinute(5)}
+              accessibilityRole="button"
+              accessibilityLabel="Subir minutos"
               style={[
                 styles.timeButton,
                 { backgroundColor: withOpacity(theme.primary, 0.1) },
@@ -214,6 +244,8 @@ export default function CreateAlarmScreen() {
             </Text>
             <Pressable
               onPress={() => adjustMinute(-5)}
+              accessibilityRole="button"
+              accessibilityLabel="Bajar minutos"
               style={[
                 styles.timeButton,
                 { backgroundColor: withOpacity(theme.primary, 0.1) },
@@ -229,7 +261,11 @@ export default function CreateAlarmScreen() {
       <SectionTitle
         title="Repetir"
         action={
-          <Pressable onPress={selectAllDays}>
+          <Pressable
+            onPress={selectAllDays}
+            accessibilityRole="button"
+            accessibilityLabel="Seleccionar todos los días"
+          >
             <Text style={[styles.linkText, { color: theme.primary }]}>
               Todos
             </Text>
@@ -242,7 +278,10 @@ export default function CreateAlarmScreen() {
           return (
             <Pressable
               key={dayLabel}
-              onPress={() => toggleDay(index)}
+              onPress={() => handleToggleDay(index)}
+              accessibilityRole="button"
+              accessibilityLabel={`${dayLabel}, ${isActive ? "seleccionado" : "no seleccionado"}`}
+              accessibilityState={{ selected: isActive }}
               style={[
                 styles.dayButton,
                 {
@@ -577,6 +616,7 @@ export default function CreateAlarmScreen() {
           placeholderTextColor={theme.textTertiary}
           style={[styles.textInput, { color: theme.text }]}
           maxLength={50}
+          accessibilityLabel="Nombre de la alarma"
         />
       </Card>
 
@@ -590,6 +630,8 @@ export default function CreateAlarmScreen() {
           disabled={isSaving}
         />
       </View>
+      </ScrollView>
+      </KeyboardAvoidingView>
 
       {isSaving && (
         <View style={[styles.loadingOverlay, { backgroundColor: theme.overlay }]}>
@@ -601,6 +643,13 @@ export default function CreateAlarmScreen() {
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 32,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",

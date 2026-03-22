@@ -117,21 +117,34 @@ export default function AffirmScreen() {
 
               {/* Actions */}
               <View style={styles.actions}>
-                <Pressable onPress={handleToggleFavorite} style={styles.actionButton}>
+                <Pressable
+                  onPress={handleToggleFavorite}
+                  style={styles.actionButton}
+                  accessibilityRole="button"
+                  accessibilityLabel={todayAffirmation.isFavorite ? "Quitar de favoritos" : "Agregar a favoritos"}
+                >
                   <Ionicons
                     name={todayAffirmation.isFavorite ? "heart" : "heart-outline"}
                     size={26}
                     color={todayAffirmation.isFavorite ? colors.error : theme.textSecondary}
                   />
                 </Pressable>
-                <Pressable style={styles.actionButton}>
+                <Pressable
+                  style={styles.actionButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Compartir afirmación"
+                >
                   <Ionicons
                     name="share-outline"
                     size={24}
                     color={theme.textSecondary}
                   />
                 </Pressable>
-                <Pressable style={styles.actionButton}>
+                <Pressable
+                  style={styles.actionButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Copiar afirmación"
+                >
                   <Ionicons
                     name="copy-outline"
                     size={22}
@@ -145,6 +158,8 @@ export default function AffirmScreen() {
           {/* Next button */}
           <Pressable
             onPress={handleNext}
+            accessibilityRole="button"
+            accessibilityLabel="Siguiente afirmación"
             style={[styles.nextButton, { backgroundColor: theme.primary }]}
           >
             <Text style={[styles.nextButtonText, { color: theme.primaryText }]}>
@@ -279,6 +294,10 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     padding: 8,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   nextButton: {
     flexDirection: "row",

@@ -11,6 +11,8 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as Haptics from "expo-haptics";
 
 import { withOpacity } from "@amanecer/shared-utils";
 
@@ -32,11 +34,13 @@ const WELCOME_MESSAGE: Message = {
 export default function AiCoachScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
   const [input, setInput] = useState("");
 
   const handleSend = () => {
     if (!input.trim()) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -66,8 +70,13 @@ export default function AiCoachScreen() {
       keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0}
     >
       {/* Header */}
-      <View style={[styles.header, { borderBottomColor: theme.border }]}>
-        <Pressable onPress={() => router.back()} style={styles.closeButton}>
+      <View style={[styles.header, { borderBottomColor: theme.border, paddingTop: insets.top + 14 }]}>
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.closeButton}
+          accessibilityRole="button"
+          accessibilityLabel="Cerrar coach"
+        >
           <Ionicons name="close" size={24} color={theme.textSecondary} />
         </Pressable>
         <View style={styles.headerCenter}>
@@ -122,6 +131,7 @@ export default function AiCoachScreen() {
           {
             backgroundColor: theme.surface,
             borderTopColor: theme.border,
+            paddingBottom: Math.max(insets.bottom, 12),
           },
         ]}
       >
@@ -139,10 +149,14 @@ export default function AiCoachScreen() {
           onChangeText={setInput}
           multiline
           maxLength={500}
+          accessibilityLabel="Escribe tu mensaje al coach"
         />
         <Pressable
           onPress={handleSend}
           disabled={!input.trim()}
+          accessibilityRole="button"
+          accessibilityLabel="Enviar mensaje"
+          accessibilityState={{ disabled: !input.trim() }}
           style={[
             styles.sendButton,
             {
@@ -176,8 +190,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   closeButton: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -191,7 +205,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   headerSpacer: {
-    width: 36,
+    width: 44,
   },
   messages: {
     flex: 1,
@@ -236,9 +250,9 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   sendButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -32,6 +32,9 @@ export function MoodSelector({ selected, onSelect }: MoodSelectorProps) {
           <Pressable
             key={mood.level}
             onPress={() => handleSelect(mood.level)}
+            accessibilityRole="button"
+            accessibilityLabel={`${mood.label}, nivel ${mood.level} de 5`}
+            accessibilityState={{ selected: isSelected }}
             style={[
               styles.mood,
               {
@@ -40,7 +43,7 @@ export function MoodSelector({ selected, onSelect }: MoodSelectorProps) {
               },
             ]}
           >
-            <Text style={styles.emoji}>{mood.emoji}</Text>
+            <Text style={styles.emoji} importantForAccessibility="no">{mood.emoji}</Text>
             <Text
               style={[
                 styles.label,

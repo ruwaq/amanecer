@@ -1,7 +1,17 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import * as Haptics from "expo-haptics";
 
 import type { MoodLevel } from "@amanecer/shared-types";
@@ -52,7 +62,15 @@ export default function QuickGratitudeScreen() {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: theme.background }]}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
       {/* Handle bar */}
       <View style={[styles.handle, { backgroundColor: theme.border }]} />
 
@@ -68,7 +86,7 @@ export default function QuickGratitudeScreen() {
           },
         ]}
       >
-        <Ionicons name="sparkles" size={16} color={theme.primary} />
+        <Ionicons name="sparkles" size={16} color={theme.primary} importantForAccessibility="no" />
         <Text style={[styles.prompt, { color: theme.text }]}>
           {todayPrompt?.text ?? "¿Qué te hace sentir agradecido/a hoy?"}
         </Text>
@@ -96,12 +114,16 @@ export default function QuickGratitudeScreen() {
         value={entry}
         onChangeText={setEntry}
         autoFocus
+        accessibilityLabel="Escribe tu gratitud"
       />
 
       {/* Save button */}
       <Pressable
         onPress={() => void handleSave()}
         disabled={!entry.trim() || isSaving}
+        accessibilityRole="button"
+        accessibilityLabel="Guardar gratitud"
+        accessibilityState={{ disabled: !entry.trim() || isSaving }}
         style={[
           styles.saveButton,
           {
@@ -132,13 +154,16 @@ export default function QuickGratitudeScreen() {
           </>
         )}
       </Pressable>
-    </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  scrollContent: {
     padding: 24,
     alignItems: "center",
   },

@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useState } from "react";
+import * as Haptics from "expo-haptics";
 
 import { withOpacity } from "@amanecer/shared-utils";
 
@@ -33,17 +34,29 @@ function SettingRow({
   const theme = useTheme();
 
   return (
-    <Pressable onPress={onPress} style={styles.settingRow}>
-      <View style={[styles.settingIcon, { backgroundColor: withOpacity(theme.primary, 0.08) }]}>
+    <Pressable
+      onPress={onPress}
+      style={styles.settingRow}
+      accessibilityRole={isSwitch ? "none" : "button"}
+      accessibilityLabel={isSwitch ? undefined : `${label}${value ? `, ${value}` : ""}`}
+    >
+      <View
+        style={[styles.settingIcon, { backgroundColor: withOpacity(theme.primary, 0.08) }]}
+        importantForAccessibility="no"
+      >
         <Ionicons name={icon} size={20} color={theme.primary} />
       </View>
       <Text style={[styles.settingLabel, { color: theme.text }]}>{label}</Text>
       {isSwitch ? (
         <Switch
           value={switchValue}
-          onValueChange={onSwitchChange}
+          onValueChange={(v) => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            onSwitchChange?.(v);
+          }}
           trackColor={{ false: theme.surfaceVariant, true: withOpacity(theme.primary, 0.38) }}
           thumbColor={switchValue ? theme.primary : theme.textTertiary}
+          accessibilityLabel={label}
         />
       ) : (
         <View style={styles.settingRight}>
@@ -102,6 +115,7 @@ export default function ProfileScreen() {
           label="Tema"
           value={themeMode === "auto" ? "Auto" : themeMode === "dark" ? "Oscuro" : "Claro"}
           onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             const modes = ["auto", "light", "dark"] as const;
             const idx = modes.indexOf(themeMode);
             const next = modes[(idx + 1) % modes.length] ?? "auto";
@@ -212,6 +226,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 14,
+    minHeight: 52,
   },
   settingIcon: {
     width: 34,

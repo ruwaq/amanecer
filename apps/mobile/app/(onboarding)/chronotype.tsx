@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
+import { Ionicons } from "@expo/vector-icons";
 
 import { spacing, typography } from "@amanecer/ui";
 import { withOpacity } from "@amanecer/shared-utils";
@@ -58,6 +59,14 @@ export default function ChronotypeScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.content}>
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
+          style={styles.backButton}
+        >
+          <Ionicons name="arrow-back" size={24} color={theme.text} />
+        </Pressable>
         <Text style={[styles.title, { color: theme.text }]}>
           {"\u{00BF}"}Cu{"\u{00E1}"}l es tu ritmo natural?
         </Text>
@@ -72,6 +81,9 @@ export default function ChronotypeScreen() {
               <Pressable
                 key={option.value}
                 onPress={() => handleSelect(option.value)}
+                accessibilityRole="button"
+                accessibilityLabel={`${option.label}: ${option.description}`}
+                accessibilityState={{ selected: isSelected }}
                 style={({ pressed }) => [
                   styles.optionCard,
                   {
@@ -125,7 +137,15 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    paddingTop: spacing[8],
+    paddingTop: spacing[4],
+  },
+  backButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: -8,
+    marginBottom: spacing[2],
   },
   title: {
     fontSize: typography.fontSize["2xl"],

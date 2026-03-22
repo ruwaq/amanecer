@@ -1,7 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -11,6 +18,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { withOpacity } from "@amanecer/shared-utils";
 
@@ -21,6 +29,7 @@ const TARGET_AFFIRMATION = "Cada día me acerco más a la persona que quiero ser
 
 export default function AlarmDismissScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [input, setInput] = useState("");
   const [attempts, setAttempts] = useState(0);
   const [dismissed, setDismissed] = useState(false);
@@ -84,7 +93,7 @@ export default function AlarmDismissScreen() {
 
   if (dismissed) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <Animated.View style={pulseStyle}>
           <Ionicons name="checkmark-circle" size={80} color={colors.sage[400]} />
         </Animated.View>
@@ -95,9 +104,18 @@ export default function AlarmDismissScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView
+      style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
       {/* Time */}
-      <Animated.Text style={[styles.time, pulseStyle]}>{timeString}</Animated.Text>
+      <Animated.Text
+        style={[styles.time, pulseStyle]}
+        accessibilityRole="text"
+        accessibilityLabel={`Hora actual: ${timeString}`}
+      >
+        {timeString}
+      </Animated.Text>
 
       {/* Affirmation to write */}
       <Text style={styles.instruction}>
@@ -120,12 +138,13 @@ export default function AlarmDismissScreen() {
           autoFocus
           autoCapitalize="none"
           autoCorrect={false}
+          accessibilityLabel="Escribe la afirmación para apagar la alarma"
         />
       </Animated.View>
 
       {/* Hint after failed attempts */}
       {attempts > 0 && (
-        <Text style={styles.hint}>
+        <Text style={styles.hint} accessibilityLiveRegion="polite">
           {attempts === 1
             ? "Casi... revisa bien las palabras"
             : `Intento ${attempts + 1} — copia la afirmación exactamente`}
@@ -142,10 +161,18 @@ export default function AlarmDismissScreen() {
       />
 
       {/* Progress indicator */}
-      <View style={styles.progress}>
+      <View
+        style={styles.progress}
+        accessibilityRole="progressbar"
+        accessibilityValue={{
+          min: 0,
+          max: 100,
+          now: Math.min(Math.round((input.length / TARGET_AFFIRMATION.length) * 100), 100),
+        }}
+      >
         <View style={[styles.progressBar, { width: `${Math.min((input.length / TARGET_AFFIRMATION.length) * 100, 100)}%` }]} />
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

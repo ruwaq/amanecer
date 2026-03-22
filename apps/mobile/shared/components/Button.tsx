@@ -55,6 +55,9 @@ export function Button({
     <Pressable
       onPress={handlePress}
       disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled }}
       style={({ pressed }) => [
         styles.button,
         {

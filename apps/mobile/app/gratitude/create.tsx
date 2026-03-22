@@ -142,7 +142,12 @@ export default function CreateGratitudeScreen() {
           <ScreenHeader
             title="Nueva entrada"
             action={
-              <Pressable onPress={() => router.back()}>
+              <Pressable
+                onPress={() => router.back()}
+                accessibilityRole="button"
+                accessibilityLabel="Cerrar"
+                style={styles.closeButton}
+              >
                 <Ionicons name="close" size={24} color={theme.text} />
               </Pressable>
             }
@@ -221,6 +226,7 @@ export default function CreateGratitudeScreen() {
               value={content}
               onChangeText={setContent}
               textAlignVertical="top"
+              accessibilityLabel="Escribe tu reflexión de gratitud"
             />
             <Text
               style={[styles.charCount, { color: theme.textTertiary }]}
@@ -373,6 +379,9 @@ export default function CreateGratitudeScreen() {
           <Pressable
             onPress={() => void handleSave()}
             disabled={!content.trim() || isSaving}
+            accessibilityRole="button"
+            accessibilityLabel="Guardar entrada de gratitud"
+            accessibilityState={{ disabled: !content.trim() || isSaving }}
             style={[
               styles.saveButton,
               {
@@ -413,6 +422,12 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 20,
     paddingBottom: 24,
+  },
+  closeButton: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   centered: {
     flex: 1,

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import * as Notifications from "expo-notifications";
 import { Accelerometer } from "expo-sensors";
 import * as Haptics from "expo-haptics";
+import { Ionicons } from "@expo/vector-icons";
 
 import { spacing, typography } from "@amanecer/ui";
 import { withOpacity } from "@amanecer/shared-utils";
@@ -72,6 +73,14 @@ export default function PermissionsScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.content}>
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
+          style={styles.backButton}
+        >
+          <Ionicons name="arrow-back" size={24} color={theme.text} />
+        </Pressable>
         <Text style={[styles.title, { color: theme.text }]}>
           Para darte la mejor experiencia
         </Text>
@@ -117,6 +126,9 @@ export default function PermissionsScreen() {
                 <Pressable
                   onPress={() => handleRequest(perm.id)}
                   disabled={isGranted || isRequesting}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${perm.title}: ${isGranted ? "Permiso concedido" : "Permitir"}`}
+                  accessibilityState={{ disabled: isGranted || isRequesting }}
                   style={({ pressed }) => [
                     styles.allowButton,
                     {
@@ -143,7 +155,12 @@ export default function PermissionsScreen() {
           onPress={handleNext}
           size="lg"
         />
-        <Pressable onPress={handleSkip} style={styles.skipButton}>
+        <Pressable
+          onPress={handleSkip}
+          style={styles.skipButton}
+          accessibilityRole="button"
+          accessibilityLabel="Ahora no, configurar después"
+        >
           <Text style={[styles.skipText, { color: theme.textSecondary }]}>
             Ahora no, configurar despu{"\u{00E9}"}s
           </Text>
@@ -161,7 +178,15 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    paddingTop: spacing[8],
+    paddingTop: spacing[4],
+  },
+  backButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: -8,
+    marginBottom: spacing[2],
   },
   title: {
     fontSize: typography.fontSize["2xl"],

@@ -4,6 +4,8 @@ import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +14,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import * as Haptics from "expo-haptics";
 
 import { colors } from "@amanecer/ui";
 import { formatTime, withOpacity } from "@amanecer/shared-utils";
@@ -208,17 +211,43 @@ export default function EditAlarmScreen() {
     return daysOfWeek.map((d) => DAY_LABELS[d]).join(", ");
   };
 
+  const handleToggleDay = (dayIndex: number) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    toggleDay(dayIndex);
+  };
+
   return (
-    <ScreenContainer>
+    <ScreenContainer scrollable={false}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
+      >
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
       {/* Header */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Cerrar"
+        >
           <Ionicons name="close" size={28} color={theme.text} />
         </Pressable>
         <Text style={[styles.headerTitle, { color: theme.text }]}>
           Editar alarma
         </Text>
-        <Pressable onPress={handleDelete} hitSlop={12}>
+        <Pressable
+          onPress={handleDelete}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Eliminar alarma"
+        >
           <Ionicons name="trash-outline" size={24} color={colors.error} />
         </Pressable>
       </View>
@@ -287,7 +316,11 @@ export default function EditAlarmScreen() {
       <SectionTitle
         title="Repetir"
         action={
-          <Pressable onPress={selectAllDays}>
+          <Pressable
+            onPress={selectAllDays}
+            accessibilityRole="button"
+            accessibilityLabel="Seleccionar todos los días"
+          >
             <Text style={[styles.linkText, { color: theme.primary }]}>
               Todos
             </Text>
@@ -300,7 +333,10 @@ export default function EditAlarmScreen() {
           return (
             <Pressable
               key={dayLabel}
-              onPress={() => toggleDay(index)}
+              onPress={() => handleToggleDay(index)}
+              accessibilityRole="button"
+              accessibilityLabel={`${dayLabel}, ${isActive ? "seleccionado" : "no seleccionado"}`}
+              accessibilityState={{ selected: isActive }}
               style={[
                 styles.dayButton,
                 {
@@ -635,6 +671,7 @@ export default function EditAlarmScreen() {
           placeholderTextColor={theme.textTertiary}
           style={[styles.textInput, { color: theme.text }]}
           maxLength={50}
+          accessibilityLabel="Nombre de la alarma"
         />
       </Card>
 
@@ -656,6 +693,8 @@ export default function EditAlarmScreen() {
           style={styles.deleteButton}
         />
       </View>
+      </ScrollView>
+      </KeyboardAvoidingView>
 
       {isSaving && (
         <View style={[styles.loadingOverlay, { backgroundColor: theme.overlay }]}>
@@ -667,6 +706,13 @@ export default function EditAlarmScreen() {
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 32,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",

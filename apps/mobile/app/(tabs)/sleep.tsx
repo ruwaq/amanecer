@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import * as Haptics from "expo-haptics";
 
 import { colors } from "@amanecer/ui";
 import { formatTime, withOpacity } from "@amanecer/shared-utils";
@@ -119,7 +120,12 @@ export default function SleepScreen() {
       <SectionTitle
         title="Alarmas"
         action={
-          <Pressable onPress={() => router.push("/alarm/create")}>
+          <Pressable
+            onPress={() => router.push("/alarm/create")}
+            accessibilityRole="button"
+            accessibilityLabel="Crear nueva alarma"
+            style={styles.addButton}
+          >
             <Ionicons name="add-circle-outline" size={28} color={theme.primary} />
           </Pressable>
         }
@@ -137,6 +143,8 @@ export default function SleepScreen() {
           <Pressable
             key={alarm.id}
             onPress={() => router.push(`/alarm/${alarm.id}`)}
+            accessibilityRole="button"
+            accessibilityLabel={`Alarma ${formatTime(alarm.hour, alarm.minute)}, ${alarm.label}, ${alarm.enabled ? "activada" : "desactivada"}`}
           >
           <Card style={styles.alarmCard}>
             <View style={styles.alarmRow}>
@@ -156,15 +164,20 @@ export default function SleepScreen() {
                     styles.alarmLabel,
                     { color: alarm.enabled ? theme.textSecondary : theme.textTertiary },
                   ]}
+                  numberOfLines={1}
                 >
                   {alarm.label}
                 </Text>
               </View>
               <Switch
                 value={alarm.enabled}
-                onValueChange={() => void toggleAlarm(alarm.id)}
+                onValueChange={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  void toggleAlarm(alarm.id);
+                }}
                 trackColor={{ false: theme.surfaceVariant, true: withOpacity(theme.primary, 0.38) }}
                 thumbColor={alarm.enabled ? theme.primary : theme.textTertiary}
+                accessibilityLabel={`Alarma ${alarm.label} ${alarm.enabled ? "activada" : "desactivada"}`}
               />
             </View>
 
@@ -316,10 +329,16 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 12,
   },
+  addButton: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   dayBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
   },

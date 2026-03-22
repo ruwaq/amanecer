@@ -92,7 +92,12 @@ export default function ViewGratitudeEntryScreen() {
       <ScreenHeader
         title="Entrada"
         action={
-          <Pressable onPress={() => router.back()}>
+          <Pressable
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar"
+            style={styles.closeButton}
+          >
             <Ionicons name="close" size={24} color={theme.text} />
           </Pressable>
         }
@@ -170,6 +175,8 @@ export default function ViewGratitudeEntryScreen() {
       {/* Back button */}
       <Pressable
         onPress={() => router.back()}
+        accessibilityRole="button"
+        accessibilityLabel="Volver"
         style={[styles.footerButton, { backgroundColor: theme.surfaceVariant }]}
       >
         <Ionicons name="arrow-back" size={18} color={theme.text} />
@@ -182,6 +189,12 @@ export default function ViewGratitudeEntryScreen() {
 }
 
 const styles = StyleSheet.create({
+  closeButton: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   centered: {
     flex: 1,
     alignItems: "center",
