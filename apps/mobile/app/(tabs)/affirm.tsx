@@ -47,7 +47,7 @@ export default function AffirmScreen() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
 
-  const affirmation = DEMO_AFFIRMATIONS[currentIndex];
+  const affirmation = DEMO_AFFIRMATIONS[currentIndex]!;
 
   const nextAffirmation = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

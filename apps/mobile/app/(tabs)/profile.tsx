@@ -95,7 +95,8 @@ export default function ProfileScreen() {
           value={themeMode === "auto" ? "Auto" : themeMode === "dark" ? "Oscuro" : "Claro"}
           onPress={() => {
             const modes = ["auto", "light", "dark"] as const;
-            const next = modes[(modes.indexOf(themeMode) + 1) % modes.length];
+            const idx = modes.indexOf(themeMode);
+            const next = modes[(idx + 1) % modes.length] ?? "auto";
             setThemeMode(next);
           }}
         />

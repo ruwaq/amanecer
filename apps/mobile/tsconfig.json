@@ -2,10 +2,16 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
+    "noUncheckedIndexedAccess": true,
     "paths": {
-      "@/*": [
-        "./*"
-      ]
+      "@/*": ["./*"],
+      "@amanecer/shared-types": ["../../packages/shared-types/src"],
+      "@amanecer/shared-utils": ["../../packages/shared-utils/src"],
+      "@amanecer/db": ["../../packages/db/src"],
+      "@amanecer/db/*": ["../../packages/db/src/*"],
+      "@amanecer/ui": ["../../packages/ui/src"],
+      "@amanecer/ui/*": ["../../packages/ui/src/*"],
+      "@amanecer/ai-prompts": ["../../packages/ai-prompts/src"]
     }
   },
   "include": [
