@@ -1,139 +1,169 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { SlideInRight } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
+import { colors } from "@amanecer/ui";
+import { withOpacity } from "@amanecer/shared-utils";
+
+import { useAffirmationStore } from "../../features/affirmations/stores/affirmationStore";
 import { Card } from "../../shared/components/Card";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
+import { ScreenHeader } from "../../shared/components/ScreenHeader";
+import { SectionTitle } from "../../shared/components/SectionTitle";
 import { useTheme } from "../../shared/theme/ThemeProvider";
-
-// Demo affirmations
-const DEMO_AFFIRMATIONS = [
-  {
-    id: "1",
-    text: "Cada día me acerco más a la persona que quiero ser.",
-    category: "Crecimiento",
-    categoryColor: "#22C55E",
-  },
-  {
-    id: "2",
-    text: "Merezco descansar profundamente y despertar con energía.",
-    category: "Salud",
-    categoryColor: "#F59E0B",
-  },
-  {
-    id: "3",
-    text: "Mi calma interior es más fuerte que cualquier tormenta externa.",
-    category: "Calma",
-    categoryColor: "#A855F7",
-  },
-  {
-    id: "4",
-    text: "Soy capaz de transformar los desafíos en oportunidades.",
-    category: "Confianza",
-    categoryColor: "#D97706",
-  },
-  {
-    id: "5",
-    text: "Las personas que me rodean enriquecen mi vida y yo la suya.",
-    category: "Relaciones",
-    categoryColor: "#EC4899",
-  },
-];
 
 export default function AffirmScreen() {
   const theme = useTheme();
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isFavorite, setIsFavorite] = useState(false);
+  const todayAffirmation = useAffirmationStore((s) => s.todayAffirmation);
+  const categories = useAffirmationStore((s) => s.categories);
+  const isLoading = useAffirmationStore((s) => s.isLoading);
+  const error = useAffirmationStore((s) => s.error);
+  const init = useAffirmationStore((s) => s.init);
+  const nextAffirmation = useAffirmationStore((s) => s.nextAffirmation);
+  const toggleFavorite = useAffirmationStore((s) => s.toggleFavorite);
+  const recordView = useAffirmationStore((s) => s.recordView);
 
-  const affirmation = DEMO_AFFIRMATIONS[currentIndex]!;
+  useEffect(() => {
+    void init();
+  }, [init]);
 
-  const nextAffirmation = () => {
+  // Record view when affirmation is displayed
+  useEffect(() => {
+    if (todayAffirmation) {
+      void recordView("in_app");
+    }
+  }, [todayAffirmation?.id, recordView]);
+
+  const handleNext = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setCurrentIndex((i) => (i + 1) % DEMO_AFFIRMATIONS.length);
-    setIsFavorite(false);
+    void nextAffirmation();
   };
 
-  const toggleFavorite = () => {
+  const handleToggleFavorite = () => {
+    if (!todayAffirmation) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setIsFavorite(!isFavorite);
+    void toggleFavorite(todayAffirmation.id);
   };
+
+  if (isLoading) {
+    return (
+      <ScreenContainer>
+        <ScreenHeader title="Afirmaciones" />
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={theme.primary} />
+          <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
+            Cargando afirmaciones...
+          </Text>
+        </View>
+      </ScreenContainer>
+    );
+  }
+
+  if (error) {
+    return (
+      <ScreenContainer>
+        <ScreenHeader title="Afirmaciones" />
+        <View style={styles.centered}>
+          <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
+          <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
+        </View>
+      </ScreenContainer>
+    );
+  }
+
+  // Find category info for the current affirmation
+  const currentCategory = todayAffirmation
+    ? categories.find((c) => c.id === todayAffirmation.categoryId)
+    : null;
+  const categoryColor = currentCategory?.color ?? theme.primary;
 
   return (
     <ScreenContainer>
-      <Text style={[styles.header, { color: theme.text }]}>Afirmaciones</Text>
+      <ScreenHeader title="Afirmaciones" />
 
       {/* Main affirmation card */}
-      <Animated.View
-        key={affirmation.id}
-        entering={SlideInRight.duration(300)}
-      >
-        <Card
-          variant="elevated"
-          style={[styles.mainCard, { backgroundColor: theme.card }]}
-        >
-          {/* Category badge */}
-          <View
-            style={[
-              styles.categoryBadge,
-              { backgroundColor: affirmation.categoryColor + "20" },
-            ]}
+      {todayAffirmation ? (
+        <>
+          <Animated.View
+            key={todayAffirmation.id}
+            entering={SlideInRight.duration(300)}
           >
-            <Text
-              style={[styles.categoryText, { color: affirmation.categoryColor }]}
+            <Card
+              variant="elevated"
+              style={[styles.mainCard, { backgroundColor: theme.card }]}
             >
-              {affirmation.category}
+              {/* Category badge */}
+              {currentCategory && (
+                <View
+                  style={[
+                    styles.categoryBadge,
+                    { backgroundColor: withOpacity(categoryColor, 0.12) },
+                  ]}
+                >
+                  <Text
+                    style={[styles.categoryText, { color: categoryColor }]}
+                  >
+                    {currentCategory.name}
+                  </Text>
+                </View>
+              )}
+
+              {/* Affirmation text */}
+              <Text style={[styles.affirmationText, { color: theme.text }]}>
+                &ldquo;{todayAffirmation.text}&rdquo;
+              </Text>
+
+              {/* Actions */}
+              <View style={styles.actions}>
+                <Pressable onPress={handleToggleFavorite} style={styles.actionButton}>
+                  <Ionicons
+                    name={todayAffirmation.isFavorite ? "heart" : "heart-outline"}
+                    size={26}
+                    color={todayAffirmation.isFavorite ? colors.error : theme.textSecondary}
+                  />
+                </Pressable>
+                <Pressable style={styles.actionButton}>
+                  <Ionicons
+                    name="share-outline"
+                    size={24}
+                    color={theme.textSecondary}
+                  />
+                </Pressable>
+                <Pressable style={styles.actionButton}>
+                  <Ionicons
+                    name="copy-outline"
+                    size={22}
+                    color={theme.textSecondary}
+                  />
+                </Pressable>
+              </View>
+            </Card>
+          </Animated.View>
+
+          {/* Next button */}
+          <Pressable
+            onPress={handleNext}
+            style={[styles.nextButton, { backgroundColor: theme.primary }]}
+          >
+            <Text style={[styles.nextButtonText, { color: theme.primaryText }]}>
+              Siguiente afirmación
             </Text>
-          </View>
-
-          {/* Affirmation text */}
-          <Text style={[styles.affirmationText, { color: theme.text }]}>
-            "{affirmation.text}"
+            <Ionicons name="arrow-forward" size={20} color={theme.primaryText} />
+          </Pressable>
+        </>
+      ) : (
+        <Card variant="outlined" style={styles.emptyCard}>
+          <Ionicons name="sunny-outline" size={40} color={theme.textTertiary} />
+          <Text style={[styles.emptyText, { color: theme.textTertiary }]}>
+            No hay afirmaciones disponibles. Agrega categorías para empezar.
           </Text>
-
-          {/* Actions */}
-          <View style={styles.actions}>
-            <Pressable onPress={toggleFavorite} style={styles.actionButton}>
-              <Ionicons
-                name={isFavorite ? "heart" : "heart-outline"}
-                size={26}
-                color={isFavorite ? "#EF4444" : theme.textSecondary}
-              />
-            </Pressable>
-            <Pressable style={styles.actionButton}>
-              <Ionicons
-                name="share-outline"
-                size={24}
-                color={theme.textSecondary}
-              />
-            </Pressable>
-            <Pressable style={styles.actionButton}>
-              <Ionicons
-                name="copy-outline"
-                size={22}
-                color={theme.textSecondary}
-              />
-            </Pressable>
-          </View>
         </Card>
-      </Animated.View>
-
-      {/* Next button */}
-      <Pressable
-        onPress={nextAffirmation}
-        style={[styles.nextButton, { backgroundColor: theme.primary }]}
-      >
-        <Text style={[styles.nextButtonText, { color: theme.primaryText }]}>
-          Siguiente afirmación
-        </Text>
-        <Ionicons name="arrow-forward" size={20} color={theme.primaryText} />
-      </Pressable>
+      )}
 
       {/* Delivery surfaces */}
-      <Text style={[styles.sectionTitle, { color: theme.text }]}>
-        Dónde ver tu afirmación
-      </Text>
+      <SectionTitle title="Dónde ver tu afirmación" />
 
       <View style={styles.surfacesGrid}>
         {[
@@ -149,7 +179,7 @@ export default function AffirmScreen() {
             variant={surface.active ? "default" : "outlined"}
             style={[
               styles.surfaceCard,
-              surface.active && { backgroundColor: theme.primary + "10" },
+              surface.active && { backgroundColor: withOpacity(theme.primary, 0.06) },
             ]}
           >
             <Ionicons
@@ -179,39 +209,47 @@ export default function AffirmScreen() {
         ))}
       </View>
 
-      {/* Categories */}
-      <Text style={[styles.sectionTitle, { color: theme.text }]}>
-        Categorías
-      </Text>
-      <View style={styles.categoriesRow}>
-        {[
-          { name: "Confianza", icon: "💪", color: "#D97706" },
-          { name: "Calma", icon: "🧘", color: "#A855F7" },
-          { name: "Gratitud", icon: "🙏", color: "#22C55E" },
-          { name: "Salud", icon: "🌱", color: "#F59E0B" },
-          { name: "Amor", icon: "💝", color: "#EC4899" },
-        ].map((cat) => (
-          <Pressable
-            key={cat.name}
-            style={[styles.categoryChip, { borderColor: cat.color + "40" }]}
-          >
-            <Text style={styles.categoryIcon}>{cat.icon}</Text>
-            <Text style={[styles.categoryChipText, { color: theme.text }]}>
-              {cat.name}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      {/* Categories from store */}
+      <SectionTitle title="Categorías" />
+      {categories.length > 0 ? (
+        <View style={styles.categoriesRow}>
+          {categories.map((cat) => (
+            <Pressable
+              key={cat.id}
+              style={[styles.categoryChip, { borderColor: withOpacity(cat.color, 0.25) }]}
+            >
+              <Text style={styles.categoryIcon}>{cat.icon}</Text>
+              <Text style={[styles.categoryChipText, { color: theme.text }]}>
+                {cat.name}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : (
+        <Text style={[styles.emptyCategoriesText, { color: theme.textTertiary }]}>
+          No hay categorías cargadas.
+        </Text>
+      )}
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    fontSize: 30,
-    fontWeight: "bold",
-    marginTop: 16,
-    marginBottom: 20,
+  centered: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    paddingVertical: 80,
+  },
+  loadingText: {
+    fontSize: 14,
+    marginTop: 8,
+  },
+  errorText: {
+    fontSize: 14,
+    textAlign: "center",
+    paddingHorizontal: 20,
   },
   mainCard: {
     paddingVertical: 32,
@@ -255,10 +293,16 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
   },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    marginBottom: 12,
+  emptyCard: {
+    alignItems: "center",
+    paddingVertical: 32,
+    gap: 12,
+    marginBottom: 32,
+  },
+  emptyText: {
+    fontSize: 14,
+    textAlign: "center",
+    paddingHorizontal: 20,
   },
   surfacesGrid: {
     flexDirection: "row",
@@ -307,5 +351,9 @@ const styles = StyleSheet.create({
   categoryChipText: {
     fontSize: 14,
     fontWeight: "500",
+  },
+  emptyCategoriesText: {
+    fontSize: 14,
+    marginBottom: 20,
   },
 });

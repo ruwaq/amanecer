@@ -1,26 +1,34 @@
 import { Link, Stack } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
+
+import { ScreenContainer } from "../shared/components/ScreenContainer";
+import { useTheme } from "../shared/theme/ThemeProvider";
 
 export default function NotFoundScreen() {
+  const theme = useTheme();
+
   return (
     <>
       <Stack.Screen options={{ title: "Oops!" }} />
-      <View style={styles.container}>
-        <Text style={styles.title}>Esta pantalla no existe.</Text>
+      <ScreenContainer scrollable={false} style={styles.container}>
+        <Text style={[styles.title, { color: theme.text }]}>
+          Esta pantalla no existe.
+        </Text>
         <Link href="/" style={styles.link}>
-          <Text style={styles.linkText}>Volver al inicio</Text>
+          <Text style={[styles.linkText, { color: theme.primary }]}>
+            Volver al inicio
+          </Text>
         </Link>
-      </View>
+      </ScreenContainer>
     </>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 20,
+    flex: 1,
   },
   title: {
     fontSize: 20,
@@ -32,6 +40,5 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 14,
-    color: "#D97706",
   },
 });

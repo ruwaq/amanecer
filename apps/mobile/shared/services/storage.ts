@@ -1,0 +1,35 @@
+import { createMMKV, type MMKV } from "react-native-mmkv";
+import type { StateStorage } from "zustand/middleware";
+
+// Main MMKV instance for preferences
+export const mmkv: MMKV = createMMKV({ id: "amanecer-prefs" });
+
+// Zustand persist adapter
+export const mmkvStorage: StateStorage = {
+  getItem: (name) => mmkv.getString(name) ?? null,
+  setItem: (name, value) => mmkv.set(name, value),
+  removeItem: (name) => mmkv.remove(name),
+};
+
+// Typed preference helpers
+export const Preferences = {
+  getOnboardingComplete: () => mmkv.getBoolean("onboarding-complete") ?? false,
+  setOnboardingComplete: (v: boolean) => mmkv.set("onboarding-complete", v),
+
+  getThemeMode: () =>
+    (mmkv.getString("theme-mode") as "light" | "dark" | "auto") ?? "auto",
+  setThemeMode: (v: "light" | "dark" | "auto") => mmkv.set("theme-mode", v),
+
+  getChronotype: () =>
+    (mmkv.getString("chronotype") as
+      | "early_bird"
+      | "intermediate"
+      | "night_owl") ?? "intermediate",
+  setChronotype: (v: string) => mmkv.set("chronotype", v),
+
+  getGoalSleepHours: () => mmkv.getNumber("goal-sleep-hours") ?? 8,
+  setGoalSleepHours: (v: number) => mmkv.set("goal-sleep-hours", v),
+
+  getLastSeedVersion: () => mmkv.getNumber("last-seed-version") ?? 0,
+  setLastSeedVersion: (v: number) => mmkv.set("last-seed-version", v),
+};

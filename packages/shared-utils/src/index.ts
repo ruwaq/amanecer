@@ -1,11 +1,5 @@
-/**
- * Generate a ULID-like unique ID (timestamp-based, sortable)
- */
-export function generateId(): string {
-  const timestamp = Date.now().toString(36);
-  const random = Math.random().toString(36).slice(2, 10);
-  return `${timestamp}${random}`;
-}
+export { ulid } from "./ulid";
+export { withOpacity } from "./colors";
 
 /**
  * Format minutes into human-readable duration

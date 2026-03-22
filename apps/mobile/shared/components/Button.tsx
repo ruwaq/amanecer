@@ -6,7 +6,7 @@ import { useTheme } from "../theme/ThemeProvider";
 type ButtonProps = {
   title: string;
   onPress: () => void;
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "outlined";
   size?: "sm" | "md" | "lg";
   disabled?: boolean;
   style?: ViewStyle;
@@ -32,14 +32,21 @@ export function Button({
       ? theme.primary
       : variant === "secondary"
         ? theme.surfaceVariant
-        : "transparent";
+        : variant === "outlined"
+          ? "transparent"
+          : "transparent";
 
   const textColor =
     variant === "primary"
       ? theme.primaryText
       : variant === "ghost"
         ? theme.primary
-        : theme.text;
+        : variant === "outlined"
+          ? theme.primary
+          : theme.text;
+
+  const borderWidth = variant === "outlined" ? 1 : 0;
+  const borderColor = variant === "outlined" ? theme.primary : "transparent";
 
   const height = size === "sm" ? 36 : size === "lg" ? 56 : 46;
   const fontSize = size === "sm" ? 14 : size === "lg" ? 18 : 16;
@@ -54,7 +61,8 @@ export function Button({
           backgroundColor: bgColor,
           height,
           opacity: disabled ? 0.4 : pressed ? 0.8 : 1,
-          borderWidth: variant === "ghost" ? 0 : 0,
+          borderWidth,
+          borderColor,
         },
         style,
       ]}

@@ -1,78 +1,66 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { useEffect } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+
+import { colors } from "@amanecer/ui";
+import { formatTime, withOpacity } from "@amanecer/shared-utils";
 
 import { useSleepStore } from "../../features/sleep/stores/sleepStore";
 import { Button } from "../../shared/components/Button";
 import { Card } from "../../shared/components/Card";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
+import { ScreenHeader } from "../../shared/components/ScreenHeader";
+import { SectionTitle } from "../../shared/components/SectionTitle";
 import { useTheme } from "../../shared/theme/ThemeProvider";
-import { formatTime } from "@amanecer/shared-utils";
-
-// Temporary demo data
-const DEMO_ALARMS = [
-  {
-    id: "1",
-    userId: "demo",
-    hour: 7,
-    minute: 0,
-    enabled: true,
-    label: "Trabajo",
-    daysOfWeek: [1, 2, 3, 4, 5],
-    soundUri: null,
-    vibrate: true,
-    captchaType: "affirmation_write" as const,
-    smartWakeWindow: 30,
-    gradualVolume: true,
-    gradualVolumeMinutes: 5,
-    snoozeDuration: 9,
-    maxSnoozes: 3,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-  {
-    id: "2",
-    userId: "demo",
-    hour: 9,
-    minute: 30,
-    enabled: false,
-    label: "Fin de semana",
-    daysOfWeek: [0, 6],
-    soundUri: null,
-    vibrate: true,
-    captchaType: "affirmation_speak" as const,
-    smartWakeWindow: 30,
-    gradualVolume: true,
-    gradualVolumeMinutes: 5,
-    snoozeDuration: 9,
-    maxSnoozes: 3,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-];
 
 const DAY_LABELS = ["D", "L", "M", "X", "J", "V", "S"];
 
 export default function SleepScreen() {
   const theme = useTheme();
-  const router = useRouter();
-  const [alarms, setAlarms] = useState(DEMO_ALARMS);
+  const alarms = useSleepStore((s) => s.alarms);
+  const nextAlarm = useSleepStore((s) => s.nextAlarm);
   const isTracking = useSleepStore((s) => s.isTracking);
+  const isLoading = useSleepStore((s) => s.isLoading);
+  const error = useSleepStore((s) => s.error);
+  const init = useSleepStore((s) => s.init);
+  const toggleAlarm = useSleepStore((s) => s.toggleAlarm);
   const startTracking = useSleepStore((s) => s.startTracking);
   const stopTracking = useSleepStore((s) => s.stopTracking);
 
-  const nextAlarm = alarms.find((a) => a.enabled);
-  const toggleAlarm = (id: string) => {
-    setAlarms((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, enabled: !a.enabled } : a)),
+  useEffect(() => {
+    void init();
+  }, [init]);
+
+  if (isLoading) {
+    return (
+      <ScreenContainer>
+        <ScreenHeader title="Sueño" />
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={theme.primary} />
+          <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
+            Cargando alarmas...
+          </Text>
+        </View>
+      </ScreenContainer>
     );
-  };
+  }
+
+  if (error) {
+    return (
+      <ScreenContainer>
+        <ScreenHeader title="Sueño" />
+        <View style={styles.centered}>
+          <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
+          <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
+        </View>
+      </ScreenContainer>
+    );
+  }
 
   return (
     <ScreenContainer>
       {/* Header */}
-      <Text style={[styles.header, { color: theme.text }]}>Sueño</Text>
+      <ScreenHeader title="Sueño" />
 
       {/* Next Alarm Card */}
       {nextAlarm && (
@@ -97,7 +85,7 @@ export default function SleepScreen() {
         variant={isTracking ? "default" : "outlined"}
         style={[
           styles.trackingCard,
-          isTracking && { backgroundColor: theme.primary + "15" },
+          isTracking && { backgroundColor: withOpacity(theme.primary, 0.08) },
         ]}
       >
         <View style={styles.trackingRow}>
@@ -126,95 +114,101 @@ export default function SleepScreen() {
       </Card>
 
       {/* Alarms List */}
-      <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: theme.text }]}>Alarmas</Text>
-        <Pressable>
-          <Ionicons name="add-circle-outline" size={28} color={theme.primary} />
-        </Pressable>
-      </View>
+      <SectionTitle
+        title="Alarmas"
+        action={
+          <Pressable>
+            <Ionicons name="add-circle-outline" size={28} color={theme.primary} />
+          </Pressable>
+        }
+      />
 
-      {alarms.map((alarm) => (
-        <Card key={alarm.id} style={styles.alarmCard}>
-          <View style={styles.alarmRow}>
-            <Pressable
-              style={styles.alarmTimeContainer}
-              onPress={() => router.push("/(modals)/alarm-dismiss")}
-            >
-              <Text
-                style={[
-                  styles.alarmTime,
-                  {
-                    color: alarm.enabled ? theme.text : theme.textTertiary,
-                  },
-                ]}
-              >
-                {formatTime(alarm.hour, alarm.minute)}
-              </Text>
-              <Text
-                style={[
-                  styles.alarmLabel,
-                  { color: alarm.enabled ? theme.textSecondary : theme.textTertiary },
-                ]}
-              >
-                {alarm.label}
-              </Text>
-            </Pressable>
-            <Switch
-              value={alarm.enabled}
-              onValueChange={() => toggleAlarm(alarm.id)}
-              trackColor={{ false: theme.surfaceVariant, true: theme.primary + "60" }}
-              thumbColor={alarm.enabled ? theme.primary : theme.textTertiary}
-            />
-          </View>
-
-          {/* Days of week */}
-          <View style={styles.daysRow}>
-            {DAY_LABELS.map((day, index) => {
-              const isActive = alarm.daysOfWeek.includes(index);
-              return (
-                <View
-                  key={day}
+      {alarms.length === 0 ? (
+        <Card variant="outlined" style={styles.emptyCard}>
+          <Ionicons name="alarm-outline" size={40} color={theme.textTertiary} />
+          <Text style={[styles.emptyText, { color: theme.textTertiary }]}>
+            No tienes alarmas configuradas. Presiona + para crear una.
+          </Text>
+        </Card>
+      ) : (
+        alarms.map((alarm) => (
+          <Card key={alarm.id} style={styles.alarmCard}>
+            <View style={styles.alarmRow}>
+              <View style={styles.alarmTimeContainer}>
+                <Text
                   style={[
-                    styles.dayBadge,
+                    styles.alarmTime,
                     {
-                      backgroundColor: isActive
-                        ? theme.primary + "20"
-                        : "transparent",
+                      color: alarm.enabled ? theme.text : theme.textTertiary,
                     },
                   ]}
                 >
-                  <Text
+                  {formatTime(alarm.hour, alarm.minute)}
+                </Text>
+                <Text
+                  style={[
+                    styles.alarmLabel,
+                    { color: alarm.enabled ? theme.textSecondary : theme.textTertiary },
+                  ]}
+                >
+                  {alarm.label}
+                </Text>
+              </View>
+              <Switch
+                value={alarm.enabled}
+                onValueChange={() => void toggleAlarm(alarm.id)}
+                trackColor={{ false: theme.surfaceVariant, true: withOpacity(theme.primary, 0.38) }}
+                thumbColor={alarm.enabled ? theme.primary : theme.textTertiary}
+              />
+            </View>
+
+            {/* Days of week */}
+            <View style={styles.daysRow}>
+              {DAY_LABELS.map((day, index) => {
+                const isActive = alarm.daysOfWeek.includes(index);
+                return (
+                  <View
+                    key={day}
                     style={[
-                      styles.dayText,
+                      styles.dayBadge,
                       {
-                        color: isActive ? theme.primary : theme.textTertiary,
-                        fontWeight: isActive ? "700" : "400",
+                        backgroundColor: isActive
+                          ? withOpacity(theme.primary, 0.12)
+                          : "transparent",
                       },
                     ]}
                   >
-                    {day}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
+                    <Text
+                      style={[
+                        styles.dayText,
+                        {
+                          color: isActive ? theme.primary : theme.textTertiary,
+                          fontWeight: isActive ? "700" : "400",
+                        },
+                      ]}
+                    >
+                      {day}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
 
-          {/* Captcha type */}
-          <View style={styles.captchaRow}>
-            <Ionicons name="lock-closed-outline" size={14} color={theme.textTertiary} />
-            <Text style={[styles.captchaText, { color: theme.textTertiary }]}>
-              {alarm.captchaType === "affirmation_write"
-                ? "Escribir afirmación"
-                : "Decir afirmación en voz alta"}
-            </Text>
-          </View>
-        </Card>
-      ))}
+            {/* Captcha type */}
+            <View style={styles.captchaRow}>
+              <Ionicons name="lock-closed-outline" size={14} color={theme.textTertiary} />
+              <Text style={[styles.captchaText, { color: theme.textTertiary }]}>
+                {alarm.captchaType === "affirmation_write"
+                  ? "Escribir afirmación"
+                  : "Decir afirmación en voz alta"}
+              </Text>
+            </View>
+          </Card>
+        ))
+      )}
 
       {/* Last Night Summary (placeholder) */}
-      <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: theme.text }]}>Anoche</Text>
-      </View>
+      <SectionTitle title="Anoche" />
       <Card variant="outlined" style={styles.emptyCard}>
         <Ionicons name="moon-outline" size={40} color={theme.textTertiary} />
         <Text style={[styles.emptyText, { color: theme.textTertiary }]}>
@@ -226,11 +220,21 @@ export default function SleepScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    fontSize: 30,
-    fontWeight: "bold",
-    marginTop: 16,
-    marginBottom: 20,
+  centered: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    paddingVertical: 80,
+  },
+  loadingText: {
+    fontSize: 14,
+    marginTop: 8,
+  },
+  errorText: {
+    fontSize: 14,
+    textAlign: "center",
+    paddingHorizontal: 20,
   },
   nextAlarmCard: {
     alignItems: "center",
@@ -279,16 +283,6 @@ const styles = StyleSheet.create({
   trackingSubtitle: {
     fontSize: 13,
     marginTop: 2,
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
   },
   alarmCard: {
     marginBottom: 12,

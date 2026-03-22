@@ -1,4 +1,3 @@
-import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -6,7 +5,9 @@ import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 import "react-native-reanimated";
 
-import { ThemeProvider, useThemeStore } from "../shared/theme/ThemeProvider";
+import { DatabaseProvider } from "../shared/providers/DatabaseProvider";
+import { ThemeProvider } from "../shared/theme/ThemeProvider";
+import { useThemeStore } from "../shared/stores/themeStore";
 
 export { ErrorBoundary } from "expo-router";
 
@@ -44,25 +45,16 @@ function RootLayoutInner() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({
-    "Inter-Regular": require("../assets/fonts/SpaceMono-Regular.ttf"),
-  });
-
   useEffect(() => {
-    if (fontError) throw fontError;
-  }, [fontError]);
-
-  useEffect(() => {
-    if (fontsLoaded) {
-      SplashScreen.hideAsync();
-    }
-  }, [fontsLoaded]);
-
-  if (!fontsLoaded) return null;
+    // System fonts are used; hide splash immediately
+    SplashScreen.hideAsync();
+  }, []);
 
   return (
-    <ThemeProvider>
-      <RootLayoutInner />
-    </ThemeProvider>
+    <DatabaseProvider>
+      <ThemeProvider>
+        <RootLayoutInner />
+      </ThemeProvider>
+    </DatabaseProvider>
   );
 }

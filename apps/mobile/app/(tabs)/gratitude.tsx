@@ -1,98 +1,111 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import * as Haptics from "expo-haptics";
 
+import type { MoodLevel } from "@amanecer/shared-types";
+import { colors } from "@amanecer/ui";
+import { getTimeOfDay, withOpacity } from "@amanecer/shared-utils";
+
+import { useGratitudeStore } from "../../features/gratitude/stores/gratitudeStore";
 import { Card } from "../../shared/components/Card";
 import { MoodSelector } from "../../shared/components/MoodSelector";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
+import { ScreenHeader } from "../../shared/components/ScreenHeader";
+import { SectionTitle } from "../../shared/components/SectionTitle";
 import { useTheme } from "../../shared/theme/ThemeProvider";
-import { getTimeOfDay } from "@amanecer/shared-utils";
 
-// Demo prompts
-const PROMPTS = {
-  morning: [
-    "¿Qué te emociona de este nuevo día?",
-    "¿Por qué persona te sientes agradecido/a esta mañana?",
-    "¿Qué pequeño placer disfrutarás hoy?",
-  ],
-  evening: [
-    "¿Qué momento de hoy te hizo sonreír?",
-    "¿Quién te ayudó hoy, aunque sea de forma pequeña?",
-    "¿Cómo sería tu vida sin algo que hoy diste por sentado?",
-  ],
-  general: [
-    "¿Qué habilidad tuya agradeces tener?",
-    "¿Cuándo fue la última vez que alguien te agradeció?",
-    "¿Qué lugar te hace sentir en paz?",
-  ],
-};
-
-// Demo entries
-const DEMO_ENTRIES = [
-  {
-    id: "1",
-    content: "Mi hermana me llamó solo para saber cómo estaba. Eso me llenó el corazón.",
-    mood: 5,
-    date: "Hoy",
-    prompt: "¿Quién te hizo sonreír hoy?",
-  },
-  {
-    id: "2",
-    content: "Pude terminar el proyecto a tiempo. Me siento capaz y orgulloso.",
-    mood: 4,
-    date: "Ayer",
-    prompt: "¿Qué lograste esta semana?",
-  },
-  {
-    id: "3",
-    content: "La lluvia en la ventana mientras tomaba café. Paz pura.",
-    mood: 4,
-    date: "Hace 3 días",
-    prompt: "¿Qué momento de calma tuviste?",
-  },
-];
+const GARDEN_EMOJIS = ["🌱", "🌿", "🌻", "🌳", "🌺"];
 
 export default function GratitudeScreen() {
   const theme = useTheme();
-  const [selectedMood, setSelectedMood] = useState<number | null>(null);
+  const [selectedMood, setSelectedMood] = useState<MoodLevel | null>(null);
   const [entry, setEntry] = useState("");
   const [showInput, setShowInput] = useState(false);
 
+  const todayPrompt = useGratitudeStore((s) => s.todayPrompt);
+  const recentEntries = useGratitudeStore((s) => s.recentEntries);
+  const currentStreak = useGratitudeStore((s) => s.currentStreak);
+  const gardenLevel = useGratitudeStore((s) => s.gardenLevel);
+  const isLoading = useGratitudeStore((s) => s.isLoading);
+  const isSaving = useGratitudeStore((s) => s.isSaving);
+  const error = useGratitudeStore((s) => s.error);
+  const init = useGratitudeStore((s) => s.init);
+  const saveEntry = useGratitudeStore((s) => s.saveEntry);
+
+  useEffect(() => {
+    void init();
+  }, [init]);
+
   const timeOfDay = getTimeOfDay(new Date().getHours());
-  const promptCategory = timeOfDay === "morning" ? "morning" : timeOfDay === "night" ? "evening" : "general";
-  const prompt = PROMPTS[promptCategory][Math.floor(Math.random() * 3)];
 
-  // Garden level based on entries
-  const gardenLevel = 3;
-  const streak = 12;
-  const gardenEmojis = ["🌱", "🌿", "🌻", "🌳", "🌺"];
-
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!entry.trim()) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setEntry("");
-    setSelectedMood(null);
-    setShowInput(false);
+    try {
+      await saveEntry(entry.trim(), selectedMood, todayPrompt?.id ?? null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setEntry("");
+      setSelectedMood(null);
+      setShowInput(false);
+    } catch {
+      // Error is handled by the store
+    }
   };
+
+  const formatEntryDate = (date: Date): string => {
+    const now = new Date();
+    const entryDate = new Date(date);
+    const diffMs = now.getTime() - entryDate.getTime();
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+    if (diffDays === 0) return "Hoy";
+    if (diffDays === 1) return "Ayer";
+    return `Hace ${diffDays} días`;
+  };
+
+  if (isLoading) {
+    return (
+      <ScreenContainer>
+        <ScreenHeader title="Gratitud" />
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={theme.primary} />
+          <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
+            Cargando gratitud...
+          </Text>
+        </View>
+      </ScreenContainer>
+    );
+  }
+
+  if (error && recentEntries.length === 0) {
+    return (
+      <ScreenContainer>
+        <ScreenHeader title="Gratitud" />
+        <View style={styles.centered}>
+          <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
+          <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
+        </View>
+      </ScreenContainer>
+    );
+  }
 
   return (
     <ScreenContainer>
-      <Text style={[styles.header, { color: theme.text }]}>Gratitud</Text>
+      <ScreenHeader title="Gratitud" />
 
       {/* Garden / Streak Card */}
       <Card variant="elevated" style={styles.gardenCard}>
         <View style={styles.gardenRow}>
           <View style={styles.gardenVisual}>
             <Text style={styles.gardenEmoji}>
-              {gardenEmojis[Math.min(gardenLevel, gardenEmojis.length - 1)]}
+              {GARDEN_EMOJIS[Math.min(gardenLevel, GARDEN_EMOJIS.length - 1)]}
             </Text>
             <Text style={[styles.gardenLevel, { color: theme.accent }]}>
               Nivel {gardenLevel}
             </Text>
           </View>
           <View style={styles.gardenStats}>
-            <Text style={[styles.streakNumber, { color: theme.text }]}>{streak}</Text>
+            <Text style={[styles.streakNumber, { color: theme.text }]}>{currentStreak}</Text>
             <Text style={[styles.streakLabel, { color: theme.textSecondary }]}>
               días cultivando
             </Text>
@@ -104,7 +117,7 @@ export default function GratitudeScreen() {
               styles.gardenProgressFill,
               {
                 backgroundColor: theme.accent,
-                width: `${(gardenLevel / 5) * 100}%`,
+                width: `${Math.min((gardenLevel / 5) * 100, 100)}%`,
               },
             ]}
           />
@@ -114,7 +127,7 @@ export default function GratitudeScreen() {
       {/* Prompt of the day */}
       <Card
         variant="outlined"
-        style={[styles.promptCard, { borderColor: theme.primary + "40" }]}
+        style={[styles.promptCard, { borderColor: withOpacity(theme.primary, 0.25) }]}
       >
         <View style={styles.promptHeader}>
           <Ionicons name="sparkles" size={18} color={theme.primary} />
@@ -122,7 +135,9 @@ export default function GratitudeScreen() {
             {timeOfDay === "morning" ? "Reflexión matutina" : timeOfDay === "night" ? "Reflexión nocturna" : "Momento de gratitud"}
           </Text>
         </View>
-        <Text style={[styles.promptText, { color: theme.text }]}>{prompt}</Text>
+        <Text style={[styles.promptText, { color: theme.text }]}>
+          {todayPrompt?.text ?? "¿Qué te hace sentir agradecido/a hoy?"}
+        </Text>
 
         {!showInput ? (
           <Pressable
@@ -140,7 +155,7 @@ export default function GratitudeScreen() {
             <Text style={[styles.moodLabel, { color: theme.textSecondary }]}>
               ¿Cómo te sientes?
             </Text>
-            <MoodSelector selected={selectedMood} onSelect={setSelectedMood} />
+            <MoodSelector selected={selectedMood} onSelect={(level) => setSelectedMood(level as MoodLevel)} />
 
             {/* Text input */}
             <TextInput
@@ -160,7 +175,7 @@ export default function GratitudeScreen() {
               autoFocus
             />
 
-            {/* Voice option */}
+            {/* Voice option + Save */}
             <View style={styles.inputActions}>
               <Pressable style={styles.voiceButton}>
                 <Ionicons name="mic-outline" size={22} color={theme.textSecondary} />
@@ -169,7 +184,8 @@ export default function GratitudeScreen() {
                 </Text>
               </Pressable>
               <Pressable
-                onPress={handleSave}
+                onPress={() => void handleSave()}
+                disabled={isSaving}
                 style={[
                   styles.saveButton,
                   {
@@ -177,16 +193,20 @@ export default function GratitudeScreen() {
                   },
                 ]}
               >
-                <Text
-                  style={[
-                    styles.saveText,
-                    {
-                      color: entry.trim() ? theme.primaryText : theme.textTertiary,
-                    },
-                  ]}
-                >
-                  Guardar
-                </Text>
+                {isSaving ? (
+                  <ActivityIndicator size="small" color={theme.primaryText} />
+                ) : (
+                  <Text
+                    style={[
+                      styles.saveText,
+                      {
+                        color: entry.trim() ? theme.primaryText : theme.textTertiary,
+                      },
+                    ]}
+                  >
+                    Guardar
+                  </Text>
+                )}
               </Pressable>
             </View>
           </View>
@@ -194,37 +214,51 @@ export default function GratitudeScreen() {
       </Card>
 
       {/* Recent entries */}
-      <Text style={[styles.sectionTitle, { color: theme.text }]}>
-        Entradas recientes
-      </Text>
-      {DEMO_ENTRIES.map((e) => (
-        <Card key={e.id} style={styles.entryCard}>
-          <View style={styles.entryHeader}>
-            <Text style={styles.entryMood}>
-              {e.mood === 5 ? "😊" : e.mood === 4 ? "🙂" : "😐"}
-            </Text>
-            <Text style={[styles.entryDate, { color: theme.textTertiary }]}>
-              {e.date}
-            </Text>
-          </View>
-          <Text style={[styles.entryContent, { color: theme.text }]}>
-            {e.content}
-          </Text>
-          <Text style={[styles.entryPrompt, { color: theme.textTertiary }]}>
-            {e.prompt}
+      <SectionTitle title="Entradas recientes" />
+      {recentEntries.length === 0 ? (
+        <Card variant="outlined" style={styles.emptyCard}>
+          <Ionicons name="leaf-outline" size={40} color={theme.textTertiary} />
+          <Text style={[styles.emptyText, { color: theme.textTertiary }]}>
+            Aún no tienes entradas. Escribe tu primera gratitud para empezar a cultivar.
           </Text>
         </Card>
-      ))}
+      ) : (
+        recentEntries.slice(0, 10).map((e) => (
+          <Card key={e.id} style={styles.entryCard}>
+            <View style={styles.entryHeader}>
+              <Text style={styles.entryMood}>
+                {e.mood === 5 ? "😊" : e.mood === 4 ? "🙂" : e.mood === 3 ? "😐" : e.mood === 2 ? "😔" : e.mood === 1 ? "😢" : "📝"}
+              </Text>
+              <Text style={[styles.entryDate, { color: theme.textTertiary }]}>
+                {formatEntryDate(e.createdAt)}
+              </Text>
+            </View>
+            <Text style={[styles.entryContent, { color: theme.text }]}>
+              {e.content}
+            </Text>
+          </Card>
+        ))
+      )}
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    fontSize: 30,
-    fontWeight: "bold",
-    marginTop: 16,
-    marginBottom: 20,
+  centered: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    paddingVertical: 80,
+  },
+  loadingText: {
+    fontSize: 14,
+    marginTop: 8,
+  },
+  errorText: {
+    fontSize: 14,
+    textAlign: "center",
+    paddingHorizontal: 20,
   },
   gardenCard: {
     marginBottom: 16,
@@ -337,10 +371,15 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600",
   },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    marginBottom: 12,
+  emptyCard: {
+    alignItems: "center",
+    paddingVertical: 32,
+    gap: 12,
+  },
+  emptyText: {
+    fontSize: 14,
+    textAlign: "center",
+    paddingHorizontal: 20,
   },
   entryCard: {
     marginBottom: 10,
@@ -360,10 +399,5 @@ const styles = StyleSheet.create({
   entryContent: {
     fontSize: 15,
     lineHeight: 22,
-    marginBottom: 8,
-  },
-  entryPrompt: {
-    fontSize: 12,
-    fontStyle: "italic",
   },
 });

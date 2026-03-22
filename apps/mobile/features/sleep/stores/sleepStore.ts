@@ -1,53 +1,252 @@
 import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
+
 import type { Alarm, SleepSession } from "@amanecer/shared-types";
+import { mmkvStorage } from "../../../shared/services/storage";
+import * as alarmService from "../services/alarmService";
 
 type SleepState = {
-  // Tracking state
+  // Tracking state (in-memory only, not persisted)
   isTracking: boolean;
   currentSession: SleepSession | null;
 
-  // Alarms
+  // Alarms from DB
   alarms: Alarm[];
   nextAlarm: Alarm | null;
 
+  // Loading & error
+  isLoading: boolean;
+  error: string | null;
+
   // Actions
+  init: () => Promise<void>;
   startTracking: () => void;
   stopTracking: () => void;
-  setAlarms: (alarms: Alarm[]) => void;
-  addAlarm: (alarm: Alarm) => void;
-  updateAlarm: (id: string, updates: Partial<Alarm>) => void;
-  removeAlarm: (id: string) => void;
+  addAlarm: (
+    data: Omit<Alarm, "id" | "userId" | "createdAt" | "updatedAt">,
+  ) => Promise<void>;
+  updateAlarm: (id: string, updates: Partial<Alarm>) => Promise<void>;
+  removeAlarm: (id: string) => Promise<void>;
+  toggleAlarm: (id: string) => Promise<void>;
+  refreshAlarms: () => Promise<void>;
 };
 
-export const useSleepStore = create<SleepState>((set, get) => ({
-  isTracking: false,
-  currentSession: null,
-  alarms: [],
-  nextAlarm: null,
+type PersistedState = {
+  nextAlarm: Alarm | null;
+};
 
-  startTracking: () => set({ isTracking: true }),
+export const useSleepStore = create<SleepState>()(
+  persist(
+    (set, get) => ({
+      isTracking: false,
+      currentSession: null,
+      alarms: [],
+      nextAlarm: null,
+      isLoading: false,
+      error: null,
 
-  stopTracking: () => set({ isTracking: false, currentSession: null }),
+      init: async () => {
+        set({ isLoading: true, error: null });
+        try {
+          const [dbAlarms, next] = await Promise.all([
+            alarmService.getAlarms(),
+            alarmService.getNextAlarm(),
+          ]);
 
-  setAlarms: (alarms) => {
-    const sorted = [...alarms]
-      .filter((a) => a.enabled)
-      .sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute));
-    set({ alarms, nextAlarm: sorted[0] ?? null });
-  },
+          const mappedAlarms = dbAlarms.map(mapToAlarm);
+          const mappedNext = next ? mapToAlarm(next) : null;
 
-  addAlarm: (alarm) => {
-    const alarms = [...get().alarms, alarm];
-    get().setAlarms(alarms);
-  },
+          set({
+            alarms: mappedAlarms,
+            nextAlarm: mappedNext,
+            isLoading: false,
+          });
+        } catch (err) {
+          set({
+            isLoading: false,
+            error:
+              err instanceof Error
+                ? err.message
+                : "Failed to load alarms",
+          });
+        }
+      },
 
-  updateAlarm: (id, updates) => {
-    const alarms = get().alarms.map((a) => (a.id === id ? { ...a, ...updates } : a));
-    get().setAlarms(alarms);
-  },
+      startTracking: () => set({ isTracking: true }),
 
-  removeAlarm: (id) => {
-    const alarms = get().alarms.filter((a) => a.id !== id);
-    get().setAlarms(alarms);
-  },
-}));
+      stopTracking: () =>
+        set({ isTracking: false, currentSession: null }),
+
+      addAlarm: async (data) => {
+        set({ error: null });
+        try {
+          const created = await alarmService.createAlarm(data);
+          const next = await alarmService.getNextAlarm();
+
+          set({
+            alarms: [...get().alarms, mapToAlarm(created)],
+            nextAlarm: next ? mapToAlarm(next) : null,
+          });
+        } catch (err) {
+          set({
+            error:
+              err instanceof Error
+                ? err.message
+                : "Failed to create alarm",
+          });
+          throw err;
+        }
+      },
+
+      updateAlarm: async (id, updates) => {
+        // Optimistic update
+        const previousAlarms = get().alarms;
+        set({
+          alarms: previousAlarms.map((a) =>
+            a.id === id ? { ...a, ...updates } : a,
+          ),
+          error: null,
+        });
+
+        try {
+          await alarmService.updateAlarm(id, updates);
+          const next = await alarmService.getNextAlarm();
+          set({ nextAlarm: next ? mapToAlarm(next) : null });
+        } catch (err) {
+          // Revert on failure
+          set({ alarms: previousAlarms });
+          set({
+            error:
+              err instanceof Error
+                ? err.message
+                : "Failed to update alarm",
+          });
+          throw err;
+        }
+      },
+
+      removeAlarm: async (id) => {
+        // Optimistic update
+        const previousAlarms = get().alarms;
+        set({
+          alarms: previousAlarms.filter((a) => a.id !== id),
+          error: null,
+        });
+
+        try {
+          await alarmService.deleteAlarm(id);
+          const next = await alarmService.getNextAlarm();
+          set({ nextAlarm: next ? mapToAlarm(next) : null });
+        } catch (err) {
+          // Revert on failure
+          set({ alarms: previousAlarms });
+          set({
+            error:
+              err instanceof Error
+                ? err.message
+                : "Failed to delete alarm",
+          });
+          throw err;
+        }
+      },
+
+      toggleAlarm: async (id) => {
+        // Optimistic update
+        const previousAlarms = get().alarms;
+        set({
+          alarms: previousAlarms.map((a) =>
+            a.id === id ? { ...a, enabled: !a.enabled } : a,
+          ),
+          error: null,
+        });
+
+        try {
+          await alarmService.toggleAlarm(id);
+          const next = await alarmService.getNextAlarm();
+          set({ nextAlarm: next ? mapToAlarm(next) : null });
+        } catch (err) {
+          // Revert on failure
+          set({ alarms: previousAlarms });
+          set({
+            error:
+              err instanceof Error
+                ? err.message
+                : "Failed to toggle alarm",
+          });
+          throw err;
+        }
+      },
+
+      refreshAlarms: async () => {
+        try {
+          const [dbAlarms, next] = await Promise.all([
+            alarmService.getAlarms(),
+            alarmService.getNextAlarm(),
+          ]);
+
+          set({
+            alarms: dbAlarms.map(mapToAlarm),
+            nextAlarm: next ? mapToAlarm(next) : null,
+          });
+        } catch (err) {
+          set({
+            error:
+              err instanceof Error
+                ? err.message
+                : "Failed to refresh alarms",
+          });
+        }
+      },
+    }),
+    {
+      name: "sleep-store",
+      storage: createJSONStorage(() => mmkvStorage),
+      partialize: (state): PersistedState => ({
+        nextAlarm: state.nextAlarm,
+      }),
+    },
+  ),
+);
+
+// ── Mapper ──────────────────────────────────────────
+
+/** Map a DB alarm row to the shared Alarm type. */
+function mapToAlarm(row: {
+  id: string;
+  userId: string;
+  hour: number;
+  minute: number;
+  enabled: boolean;
+  label: string;
+  daysOfWeek: string;
+  soundUri: string | null;
+  vibrate: boolean;
+  captchaType: string;
+  smartWakeWindow: number;
+  gradualVolume: boolean;
+  gradualVolumeMinutes: number;
+  snoozeDuration: number;
+  maxSnoozes: number;
+  createdAt: Date;
+  updatedAt: Date;
+}): Alarm {
+  return {
+    id: row.id,
+    userId: row.userId,
+    hour: row.hour,
+    minute: row.minute,
+    enabled: row.enabled,
+    label: row.label,
+    daysOfWeek: JSON.parse(row.daysOfWeek) as number[],
+    soundUri: row.soundUri,
+    vibrate: row.vibrate,
+    captchaType: row.captchaType as Alarm["captchaType"],
+    smartWakeWindow: row.smartWakeWindow,
+    gradualVolume: row.gradualVolume,
+    gradualVolumeMinutes: row.gradualVolumeMinutes,
+    snoozeDuration: row.snoozeDuration,
+    maxSnoozes: row.maxSnoozes,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}

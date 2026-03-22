@@ -12,6 +12,8 @@ import Animated, {
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
+import { withOpacity } from "@amanecer/shared-utils";
+
 import { Button } from "../../shared/components/Button";
 import { colors } from "@amanecer/ui";
 
@@ -108,7 +110,7 @@ export default function AlarmDismissScreen() {
         <TextInput
           style={[
             styles.input,
-            attempts > 0 && { borderColor: colors.amber[500] + "60" },
+            attempts > 0 && { borderColor: withOpacity(colors.amber[500], 0.38) },
           ]}
           placeholder="Escribe aquí..."
           placeholderTextColor="#666"

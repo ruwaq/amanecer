@@ -1,10 +1,137 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import * as Haptics from "expo-haptics";
+
+import type { MoodLevel } from "@amanecer/shared-types";
+import { withOpacity } from "@amanecer/shared-utils";
+
+import { useGratitudeStore } from "../../features/gratitude/stores/gratitudeStore";
+import { MoodSelector } from "../../shared/components/MoodSelector";
+import { useTheme } from "../../shared/theme/ThemeProvider";
 
 export default function QuickGratitudeScreen() {
+  const theme = useTheme();
+  const router = useRouter();
+  const [selectedMood, setSelectedMood] = useState<MoodLevel | null>(null);
+  const [entry, setEntry] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  const todayPrompt = useGratitudeStore((s) => s.todayPrompt);
+  const isSaving = useGratitudeStore((s) => s.isSaving);
+  const init = useGratitudeStore((s) => s.init);
+  const saveEntry = useGratitudeStore((s) => s.saveEntry);
+
+  useEffect(() => {
+    void init();
+  }, [init]);
+
+  const handleSave = async () => {
+    if (!entry.trim()) return;
+    try {
+      await saveEntry(entry.trim(), selectedMood, todayPrompt?.id ?? null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setSaved(true);
+      setTimeout(() => router.back(), 1200);
+    } catch {
+      // Error is handled by the store
+    }
+  };
+
+  if (saved) {
+    return (
+      <View style={[styles.container, { backgroundColor: theme.background }]}>
+        <Ionicons name="checkmark-circle" size={64} color={theme.accent} />
+        <Text style={[styles.savedText, { color: theme.text }]}>Guardado</Text>
+        <Text style={[styles.savedSub, { color: theme.textSecondary }]}>
+          Gracias por cultivar gratitud
+        </Text>
+      </View>
+    );
+  }
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Momento de gratitud</Text>
-      <Text style={styles.prompt}>¿Qué persona te hizo sonreír hoy?</Text>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      {/* Handle bar */}
+      <View style={[styles.handle, { backgroundColor: theme.border }]} />
+
+      <Text style={[styles.title, { color: theme.text }]}>Momento de gratitud</Text>
+
+      {/* Prompt */}
+      <View
+        style={[
+          styles.promptCard,
+          {
+            backgroundColor: withOpacity(theme.primary, 0.1),
+            borderColor: withOpacity(theme.primary, 0.25),
+          },
+        ]}
+      >
+        <Ionicons name="sparkles" size={16} color={theme.primary} />
+        <Text style={[styles.prompt, { color: theme.text }]}>
+          {todayPrompt?.text ?? "¿Qué te hace sentir agradecido/a hoy?"}
+        </Text>
+      </View>
+
+      {/* Mood selector */}
+      <Text style={[styles.moodLabel, { color: theme.textSecondary }]}>
+        ¿Cómo te sientes?
+      </Text>
+      <MoodSelector selected={selectedMood} onSelect={(level) => setSelectedMood(level as MoodLevel)} />
+
+      {/* Text input */}
+      <TextInput
+        style={[
+          styles.textInput,
+          {
+            color: theme.text,
+            backgroundColor: theme.surfaceVariant,
+            borderColor: theme.border,
+          },
+        ]}
+        placeholder="Escribe tu gratitud..."
+        placeholderTextColor={theme.textTertiary}
+        multiline
+        value={entry}
+        onChangeText={setEntry}
+        autoFocus
+      />
+
+      {/* Save button */}
+      <Pressable
+        onPress={() => void handleSave()}
+        disabled={!entry.trim() || isSaving}
+        style={[
+          styles.saveButton,
+          {
+            backgroundColor: entry.trim() ? theme.primary : theme.surfaceVariant,
+            opacity: entry.trim() ? 1 : 0.5,
+          },
+        ]}
+      >
+        {isSaving ? (
+          <ActivityIndicator size="small" color={theme.primaryText} />
+        ) : (
+          <>
+            <Ionicons
+              name="checkmark"
+              size={20}
+              color={entry.trim() ? theme.primaryText : theme.textTertiary}
+            />
+            <Text
+              style={[
+                styles.saveText,
+                {
+                  color: entry.trim() ? theme.primaryText : theme.textTertiary,
+                },
+              ]}
+            >
+              Guardar
+            </Text>
+          </>
+        )}
+      </Pressable>
     </View>
   );
 }
@@ -12,18 +139,75 @@ export default function QuickGratitudeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
     padding: 24,
+    alignItems: "center",
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    marginBottom: 20,
+    marginTop: 8,
   },
   title: {
     fontSize: 24,
     fontWeight: "bold",
-    marginBottom: 16,
+    marginBottom: 20,
+  },
+  promptCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 24,
+    width: "100%",
   },
   prompt: {
-    fontSize: 18,
-    textAlign: "center",
-    opacity: 0.7,
+    fontSize: 16,
+    fontWeight: "500",
+    lineHeight: 22,
+    flex: 1,
+  },
+  moodLabel: {
+    fontSize: 14,
+    fontWeight: "500",
+    marginBottom: 10,
+    alignSelf: "flex-start",
+  },
+  textInput: {
+    width: "100%",
+    minHeight: 120,
+    borderRadius: 12,
+    padding: 14,
+    fontSize: 16,
+    lineHeight: 22,
+    textAlignVertical: "top",
+    borderWidth: 1,
+    marginTop: 20,
+  },
+  saveButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    width: "100%",
+    paddingVertical: 14,
+    borderRadius: 12,
+    marginTop: 16,
+  },
+  saveText: {
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  savedText: {
+    fontSize: 24,
+    fontWeight: "bold",
+    marginTop: 16,
+  },
+  savedSub: {
+    fontSize: 15,
+    marginTop: 8,
   },
 });

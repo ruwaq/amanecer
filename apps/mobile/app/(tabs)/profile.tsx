@@ -2,9 +2,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useState } from "react";
 
+import { withOpacity } from "@amanecer/shared-utils";
+
 import { Card } from "../../shared/components/Card";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
-import { useTheme, useThemeStore } from "../../shared/theme/ThemeProvider";
+import { ScreenHeader } from "../../shared/components/ScreenHeader";
+import { SectionTitle } from "../../shared/components/SectionTitle";
+import { useTheme } from "../../shared/theme/ThemeProvider";
+import { useThemeStore } from "../../shared/stores/themeStore";
 
 type SettingRowProps = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -29,7 +34,7 @@ function SettingRow({
 
   return (
     <Pressable onPress={onPress} style={styles.settingRow}>
-      <View style={[styles.settingIcon, { backgroundColor: theme.primary + "15" }]}>
+      <View style={[styles.settingIcon, { backgroundColor: withOpacity(theme.primary, 0.08) }]}>
         <Ionicons name={icon} size={20} color={theme.primary} />
       </View>
       <Text style={[styles.settingLabel, { color: theme.text }]}>{label}</Text>
@@ -37,7 +42,7 @@ function SettingRow({
         <Switch
           value={switchValue}
           onValueChange={onSwitchChange}
-          trackColor={{ false: theme.surfaceVariant, true: theme.primary + "60" }}
+          trackColor={{ false: theme.surfaceVariant, true: withOpacity(theme.primary, 0.38) }}
           thumbColor={switchValue ? theme.primary : theme.textTertiary}
         />
       ) : (
@@ -62,17 +67,20 @@ export default function ProfileScreen() {
   const [notifications, setNotifications] = useState(true);
   const [aiCoach, setAiCoach] = useState(true);
 
+  // Placeholder for real stats — will be replaced with aggregate queries
+  const PENDING_STAT = "\u2014";
+
   return (
     <ScreenContainer>
-      <Text style={[styles.header, { color: theme.text }]}>Perfil</Text>
+      <ScreenHeader title="Perfil" />
 
       {/* Stats Summary */}
       <View style={styles.statsRow}>
         {[
-          { value: "12", label: "Noches", icon: "moon" as const },
-          { value: "85", label: "Score prom.", icon: "star" as const },
-          { value: "47", label: "Afirmaciones", icon: "sunny" as const },
-          { value: "18", label: "Gratitudes", icon: "heart" as const },
+          { value: PENDING_STAT, label: "Noches", icon: "moon" as const },
+          { value: PENDING_STAT, label: "Score prom.", icon: "star" as const },
+          { value: PENDING_STAT, label: "Afirmaciones", icon: "sunny" as const },
+          { value: PENDING_STAT, label: "Gratitudes", icon: "heart" as const },
         ].map((stat) => (
           <Card key={stat.label} style={styles.statCard}>
             <Ionicons name={stat.icon} size={18} color={theme.primary} />
@@ -87,7 +95,7 @@ export default function ProfileScreen() {
       </View>
 
       {/* General Settings */}
-      <Text style={[styles.sectionTitle, { color: theme.text }]}>General</Text>
+      <SectionTitle title="General" />
       <Card style={styles.settingsCard}>
         <SettingRow
           icon="color-palette-outline"
@@ -109,7 +117,7 @@ export default function ProfileScreen() {
       </Card>
 
       {/* Notifications */}
-      <Text style={[styles.sectionTitle, { color: theme.text }]}>Notificaciones</Text>
+      <SectionTitle title="Notificaciones" />
       <Card style={styles.settingsCard}>
         <SettingRow
           icon="notifications-outline"
@@ -139,7 +147,7 @@ export default function ProfileScreen() {
       </Card>
 
       {/* AI & Privacy */}
-      <Text style={[styles.sectionTitle, { color: theme.text }]}>IA y Privacidad</Text>
+      <SectionTitle title="IA y Privacidad" />
       <Card style={styles.settingsCard}>
         <SettingRow
           icon="sparkles-outline"
@@ -157,7 +165,7 @@ export default function ProfileScreen() {
       </Card>
 
       {/* About */}
-      <Text style={[styles.sectionTitle, { color: theme.text }]}>Acerca de</Text>
+      <SectionTitle title="Acerca de" />
       <Card style={styles.settingsCard}>
         <SettingRow icon="information-circle-outline" label="Versión" value="0.1.0" />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
@@ -174,12 +182,6 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    fontSize: 30,
-    fontWeight: "bold",
-    marginTop: 16,
-    marginBottom: 20,
-  },
   statsRow: {
     flexDirection: "row",
     gap: 10,
@@ -199,11 +201,6 @@ const styles = StyleSheet.create({
   statLabel: {
     fontSize: 10,
     textAlign: "center",
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    marginBottom: 10,
   },
   settingsCard: {
     padding: 0,
