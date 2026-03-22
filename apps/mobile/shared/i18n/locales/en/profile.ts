@@ -33,6 +33,32 @@ const profile = {
   version: "Version",
   licenses: "Licenses",
   help: "Help",
+  // Chronotype options
+  chronotypeEarlyBird: "Early Bird",
+  chronotypeNightOwl: "Night Owl",
+  selectChronotype: "Select your chronotype",
+  // Bedtime reminder options
+  selectBedtimeReminder: "Bedtime reminder",
+  // Morning affirmation delay options
+  selectMorningDelay: "Morning affirmation",
+  delayOnWake: "On wake",
+  delay15min: "15 min after",
+  delay30min: "30 min after",
+  delay1h: "1 hour after",
+  // Gratitude days options
+  selectGratitudeDays: "Gratitude days",
+  gratitudeMonWedFri: "Mon, Wed, Fri",
+  gratitudeTueThuSat: "Tue, Thu, Sat",
+  gratitudeEveryDay: "Every day",
+  gratitudeTwiceWeek: "2x week (Wed, Sun)",
+  // Delete account
+  deleteAccountTitle: "Delete account",
+  deleteAccountMessage: "Are you sure? This will permanently delete all your data.",
+  deleteAccountConfirm: "Yes, delete everything",
+  cancel: "Cancel",
+  // Export
+  exportError: "Error exporting data",
+  exportEmpty: "No data to export",
   footer: "Amanecer v0.1.0 — Made with love",
 } as const;
 

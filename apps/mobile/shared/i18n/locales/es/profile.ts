@@ -38,6 +38,32 @@ const profile = {
   version: "Version",
   licenses: "Licencias",
   help: "Ayuda",
+  // Chronotype options
+  chronotypeEarlyBird: "Madrugador",
+  chronotypeNightOwl: "Nocturno",
+  selectChronotype: "Selecciona tu cronotipo",
+  // Bedtime reminder options
+  selectBedtimeReminder: "Recordatorio de dormir",
+  // Morning affirmation delay options
+  selectMorningDelay: "Afirmacion matutina",
+  delayOnWake: "Al despertar",
+  delay15min: "15 min despues",
+  delay30min: "30 min despues",
+  delay1h: "1 hora despues",
+  // Gratitude days options
+  selectGratitudeDays: "Dias de gratitud",
+  gratitudeMonWedFri: "Lun, Mie, Vie",
+  gratitudeTueThuSat: "Mar, Jue, Sab",
+  gratitudeEveryDay: "Cada dia",
+  gratitudeTwiceWeek: "2x semana (Mie, Dom)",
+  // Delete account
+  deleteAccountTitle: "Eliminar cuenta",
+  deleteAccountMessage: "Estas seguro? Esto borrara todos tus datos permanentemente.",
+  deleteAccountConfirm: "Si, eliminar todo",
+  cancel: "Cancelar",
+  // Export
+  exportError: "Error al exportar datos",
+  exportEmpty: "No hay datos para exportar",
   footer: "Amanecer v0.1.0 — Hecho con carino",
 } as const;
 

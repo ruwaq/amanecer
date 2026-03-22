@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
 
@@ -10,6 +11,8 @@ import {
   getStats,
   type ProfileStats,
 } from "../../features/profile/services/statsService";
+import { exportAllData } from "../../features/profile/services/exportService";
+import { deleteAllData } from "../../features/profile/services/deleteService";
 import { SleepPatterns } from "../../features/sleep/components/SleepPatterns";
 import { Card } from "../../shared/components/Card";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
@@ -20,6 +23,7 @@ import { useThemeStore } from "../../shared/stores/themeStore";
 import { Preferences } from "../../shared/services/storage";
 import { notificationService } from "../../shared/services/notificationService";
 
+// FIX 11: Add showChevron prop to SettingRow
 type SettingRowProps = {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
@@ -28,6 +32,7 @@ type SettingRowProps = {
   switchValue?: boolean;
   onSwitchChange?: (v: boolean) => void;
   onPress?: () => void;
+  showChevron?: boolean;
 };
 
 function SettingRow({
@@ -38,12 +43,14 @@ function SettingRow({
   switchValue,
   onSwitchChange,
   onPress,
+  showChevron = true,
 }: SettingRowProps) {
   const theme = useTheme();
 
   return (
     <Pressable
       onPress={onPress}
+      disabled={!onPress && !isSwitch}
       style={styles.settingRow}
       accessibilityRole={isSwitch ? "none" : "button"}
       accessibilityLabel={isSwitch ? undefined : `${label}${value ? `, ${value}` : ""}`}
@@ -68,20 +75,46 @@ function SettingRow({
         />
       ) : (
         <View style={styles.settingRight}>
-          {value && (
+          {value ? (
             <Text style={[styles.settingValue, { color: theme.textSecondary }]}>
               {value}
             </Text>
-          )}
-          <Ionicons name="chevron-forward" size={18} color={theme.textTertiary} />
+          ) : null}
+          {showChevron && onPress ? (
+            <Ionicons name="chevron-forward" size={18} color={theme.textTertiary} />
+          ) : null}
         </View>
       )}
     </Pressable>
   );
 }
 
+// Chronotype label map
+const CHRONOTYPE_LABELS: Record<string, string> = {
+  early_bird: "chronotypeEarlyBird",
+  intermediate: "chronotypeIntermediate",
+  night_owl: "chronotypeNightOwl",
+};
+
+// Morning delay label map
+const DELAY_LABELS: Record<string, string> = {
+  on_wake: "delayOnWake",
+  "15min": "delay15min",
+  "30min": "delay30min",
+  "1h": "delay1h",
+};
+
+// Gratitude days label map
+const GRATITUDE_LABELS: Record<string, string> = {
+  mon_wed_fri: "gratitudeMonWedFri",
+  tue_thu_sat: "gratitudeTueThuSat",
+  every_day: "gratitudeEveryDay",
+  twice_week: "gratitudeTwiceWeek",
+};
+
 export default function ProfileScreen() {
   const theme = useTheme();
+  const router = useRouter();
   const { t } = useTranslation("profile");
   const { i18n } = useTranslation();
   const themeMode = useThemeStore((s) => s.mode);
@@ -89,6 +122,21 @@ export default function ProfileScreen() {
 
   const [notifications, setNotifications] = useState(() => Preferences.getNotificationsEnabled());
   const [aiCoach, setAiCoach] = useState(() => Preferences.getAiCoachEnabled());
+
+  // FIX 1: Chronotype state
+  const [chronotype, setChronotype] = useState(() => Preferences.getChronotype());
+
+  // FIX 3: Bedtime reminder state
+  const [bedtimeReminder, setBedtimeReminder] = useState(() => Preferences.getBedtimeReminder());
+
+  // FIX 4: Morning affirmation delay state
+  const [morningDelay, setMorningDelay] = useState(() => Preferences.getMorningAffirmationDelay());
+
+  // FIX 5: Gratitude days state
+  const [gratitudeDays, setGratitudeDays] = useState(() => Preferences.getGratitudeDays());
+
+  // FIX 2: Detected timezone
+  const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   const handleNotificationsChange = useCallback((enabled: boolean) => {
     setNotifications(enabled);
@@ -104,6 +152,7 @@ export default function ProfileScreen() {
     setAiCoach(enabled);
     Preferences.setAiCoachEnabled(enabled);
   }, []);
+
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(true);
   const [statsError, setStatsError] = useState<string | null>(null);
@@ -139,6 +188,133 @@ export default function ProfileScreen() {
     const nextLang = i18n.language === "es" ? "en" : "es";
     void i18n.changeLanguage(nextLang);
   };
+
+  // FIX 1: Chronotype selector
+  const handleChronotypePress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert(t("selectChronotype"), undefined, [
+      {
+        text: t("chronotypeEarlyBird"),
+        onPress: () => {
+          setChronotype("early_bird");
+          Preferences.setChronotype("early_bird");
+          void notificationService.rescheduleAll();
+        },
+      },
+      {
+        text: t("chronotypeIntermediate"),
+        onPress: () => {
+          setChronotype("intermediate");
+          Preferences.setChronotype("intermediate");
+          void notificationService.rescheduleAll();
+        },
+      },
+      {
+        text: t("chronotypeNightOwl"),
+        onPress: () => {
+          setChronotype("night_owl");
+          Preferences.setChronotype("night_owl");
+          void notificationService.rescheduleAll();
+        },
+      },
+    ]);
+  };
+
+  // FIX 3: Bedtime reminder selector
+  const handleBedtimeReminderPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const options = ["21:00", "21:30", "22:00", "22:30", "23:00", "23:30"];
+    Alert.alert(t("selectBedtimeReminder"), undefined, [
+      ...options.map((time) => ({
+        text: time,
+        onPress: () => {
+          setBedtimeReminder(time);
+          Preferences.setBedtimeReminder(time);
+          void notificationService.rescheduleAll();
+        },
+      })),
+      { text: t("cancel"), style: "cancel" as const },
+    ]);
+  };
+
+  // FIX 4: Morning affirmation delay selector
+  const handleMorningDelayPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const options: Array<{ key: string; label: string }> = [
+      { key: "on_wake", label: t("delayOnWake") },
+      { key: "15min", label: t("delay15min") },
+      { key: "30min", label: t("delay30min") },
+      { key: "1h", label: t("delay1h") },
+    ];
+    Alert.alert(t("selectMorningDelay"), undefined, [
+      ...options.map((opt) => ({
+        text: opt.label,
+        onPress: () => {
+          setMorningDelay(opt.key);
+          Preferences.setMorningAffirmationDelay(opt.key);
+          void notificationService.rescheduleAll();
+        },
+      })),
+      { text: t("cancel"), style: "cancel" as const },
+    ]);
+  };
+
+  // FIX 5: Gratitude days selector
+  const handleGratitudeDaysPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const options: Array<{ key: string; label: string }> = [
+      { key: "mon_wed_fri", label: t("gratitudeMonWedFri") },
+      { key: "tue_thu_sat", label: t("gratitudeTueThuSat") },
+      { key: "every_day", label: t("gratitudeEveryDay") },
+      { key: "twice_week", label: t("gratitudeTwiceWeek") },
+    ];
+    Alert.alert(t("selectGratitudeDays"), undefined, [
+      ...options.map((opt) => ({
+        text: opt.label,
+        onPress: () => {
+          setGratitudeDays(opt.key);
+          Preferences.setGratitudeDays(opt.key);
+          void notificationService.rescheduleAll();
+        },
+      })),
+      { text: t("cancel"), style: "cancel" as const },
+    ]);
+  };
+
+  // FIX 7: Export data handler
+  const handleExportData = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    try {
+      await exportAllData();
+    } catch {
+      Alert.alert(t("exportError"));
+    }
+  };
+
+  // FIX 8: Delete account handler
+  const handleDeleteAccount = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    Alert.alert(t("deleteAccountTitle"), t("deleteAccountMessage"), [
+      { text: t("cancel"), style: "cancel" },
+      {
+        text: t("deleteAccountConfirm"),
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await deleteAllData();
+            router.replace("/(onboarding)/welcome");
+          } catch {
+            // Silent failure — the app may need a restart
+          }
+        },
+      },
+    ]);
+  };
+
+  // Display value helpers
+  const chronotypeLabel = t(CHRONOTYPE_LABELS[chronotype] ?? "chronotypeIntermediate");
+  const morningDelayLabel = t(DELAY_LABELS[morningDelay] ?? "delay15min");
+  const gratitudeDaysLabel = t(GRATITUDE_LABELS[gratitudeDays] ?? "gratitudeTueThuSat");
 
   return (
     <ScreenContainer>
@@ -193,9 +369,11 @@ export default function ProfileScreen() {
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
         <SettingRow icon="language-outline" label={t("language")} value={currentLanguage} onPress={handleLanguageToggle} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="time-outline" label={t("chronotype")} value={t("chronotypeIntermediate")} />
+        {/* FIX 1: Chronotype — opens Alert */}
+        <SettingRow icon="time-outline" label={t("chronotype")} value={chronotypeLabel} onPress={handleChronotypePress} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="globe-outline" label={t("timezone")} value={t("timezoneAuto")} />
+        {/* FIX 2: Timezone — informational, no chevron */}
+        <SettingRow icon="globe-outline" label={t("timezone")} value={detectedTimezone} showChevron={false} />
       </Card>
 
       {/* Notifications */}
@@ -203,11 +381,14 @@ export default function ProfileScreen() {
       <Card style={styles.settingsCard}>
         <SettingRow icon="notifications-outline" label={t("notifications")} isSwitch switchValue={notifications} onSwitchChange={handleNotificationsChange} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="bed-outline" label={t("sleepReminder")} value="22:30" />
+        {/* FIX 3: Bedtime reminder — opens Alert */}
+        <SettingRow icon="bed-outline" label={t("sleepReminder")} value={bedtimeReminder} onPress={handleBedtimeReminderPress} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="sunny-outline" label={t("morningAffirmation")} value={t("afterWake")} />
+        {/* FIX 4: Morning affirmation — opens Alert */}
+        <SettingRow icon="sunny-outline" label={t("morningAffirmation")} value={morningDelayLabel} onPress={handleMorningDelayPress} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="heart-outline" label={t("gratitudeReminder")} value={t("gratitudeDays")} />
+        {/* FIX 5: Gratitude days — opens Alert */}
+        <SettingRow icon="heart-outline" label={t("gratitudeReminder")} value={gratitudeDaysLabel} onPress={handleGratitudeDaysPress} />
       </Card>
 
       {/* AI & Privacy */}
@@ -215,21 +396,27 @@ export default function ProfileScreen() {
       <Card style={styles.settingsCard}>
         <SettingRow icon="sparkles-outline" label={t("aiCoach")} isSwitch switchValue={aiCoach} onSwitchChange={handleAiCoachChange} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="shield-checkmark-outline" label={t("privacy")} />
+        {/* FIX 6: Privacy — navigates to settings screen */}
+        <SettingRow icon="shield-checkmark-outline" label={t("privacy")} onPress={() => router.push("/settings/privacy")} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="download-outline" label={t("exportData")} />
+        {/* FIX 7: Export data — calls export service */}
+        <SettingRow icon="download-outline" label={t("exportData")} onPress={() => void handleExportData()} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="trash-outline" label={t("deleteAccount")} />
+        {/* FIX 8: Delete account — confirmation Alert */}
+        <SettingRow icon="trash-outline" label={t("deleteAccount")} onPress={handleDeleteAccount} />
       </Card>
 
       {/* About */}
       <SectionTitle title={t("about")} />
       <Card style={styles.settingsCard}>
-        <SettingRow icon="information-circle-outline" label={t("version")} value="0.1.0" />
+        {/* FIX 11: Version row — no chevron, informational */}
+        <SettingRow icon="information-circle-outline" label={t("version")} value="0.1.0" showChevron={false} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="document-text-outline" label={t("licenses")} />
+        {/* FIX 9: Licenses — navigates to settings screen */}
+        <SettingRow icon="document-text-outline" label={t("licenses")} onPress={() => router.push("/settings/licenses")} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="help-circle-outline" label={t("help")} />
+        {/* FIX 10: Help — navigates to settings screen */}
+        <SettingRow icon="help-circle-outline" label={t("help")} onPress={() => router.push("/settings/help")} />
       </Card>
 
       <Text style={[styles.footer, { color: theme.textTertiary }]}>{t("footer")}</Text>

@@ -48,4 +48,13 @@ export const Preferences = {
 
   getAiCoachEnabled: () => mmkv.getBoolean("ai-coach-enabled") ?? true,
   setAiCoachEnabled: (v: boolean) => mmkv.set("ai-coach-enabled", v),
+
+  getBedtimeReminder: () => mmkv.getString("bedtime-reminder") ?? "22:30",
+  setBedtimeReminder: (v: string) => mmkv.set("bedtime-reminder", v),
+
+  getMorningAffirmationDelay: () => mmkv.getString("morning-affirmation-delay") ?? "15min",
+  setMorningAffirmationDelay: (v: string) => mmkv.set("morning-affirmation-delay", v),
+
+  getGratitudeDays: () => mmkv.getString("gratitude-days") ?? "tue_thu_sat",
+  setGratitudeDays: (v: string) => mmkv.set("gratitude-days", v),
 };

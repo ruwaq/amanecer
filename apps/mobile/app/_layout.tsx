@@ -60,6 +60,7 @@ function RootLayoutInner() {
         <Stack.Screen name="sleep" />
         <Stack.Screen name="gratitude" />
         <Stack.Screen name="affirmation" />
+        <Stack.Screen name="settings" />
         <Stack.Screen
           name="(modals)/alarm-dismiss"
           options={{ presentation: "fullScreenModal", animation: "fade" }}

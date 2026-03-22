@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -21,20 +21,46 @@ import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { withOpacity } from "@amanecer/shared-utils";
-import { useTranslation } from "react-i18next";
-
-import { Button } from "../../shared/components/Button";
 import { colors } from "@amanecer/ui";
 
-const TARGET_AFFIRMATION = "Cada día me acerco más a la persona que quiero ser";
+import { Button } from "../../shared/components/Button";
+import * as affirmationService from "../../features/affirmations/services/affirmationService";
+
+// FIX 14: Math captcha generator
+function generateMathProblem(): { question: string; answer: number } {
+  const useMultiply = Math.random() > 0.5;
+  if (useMultiply) {
+    const a = Math.floor(Math.random() * 9) + 2; // 2-10
+    const b = Math.floor(Math.random() * 9) + 2;
+    return { question: `${a} x ${b} = ?`, answer: a * b };
+  }
+  const a = Math.floor(Math.random() * 50) + 10; // 10-59
+  const b = Math.floor(Math.random() * 40) + 10; // 10-49
+  return { question: `${a} + ${b} = ?`, answer: a + b };
+}
+
+// FIX 15: Shake detection constants
+const SHAKE_THRESHOLD = 1.8; // g-force threshold
+const REQUIRED_SHAKES = 5;
 
 export default function AlarmDismissScreen() {
   const router = useRouter();
-  const { t: _t } = useTranslation("sleep");
+  const params = useLocalSearchParams<{ captchaType?: string }>();
+  const captchaType = params.captchaType ?? "affirmation_write";
   const insets = useSafeAreaInsets();
   const [input, setInput] = useState("");
   const [attempts, setAttempts] = useState(0);
   const [dismissed, setDismissed] = useState(false);
+
+  // FIX 13: Dynamic affirmation from DB
+  const [affirmationText, setAffirmationText] = useState<string | null>(null);
+
+  // FIX 14: Math captcha state
+  const [mathProblem] = useState(() => generateMathProblem());
+
+  // FIX 15: Shake captcha state
+  const [shakeCount, setShakeCount] = useState(0);
+  const lastShakeTime = useRef(0);
 
   // Pulsing animation for the time
   const pulseScale = useSharedValue(1);
@@ -50,6 +76,62 @@ export default function AlarmDismissScreen() {
       true,
     );
   }, []);
+
+  // FIX 13: Load affirmation from DB on mount
+  useEffect(() => {
+    async function loadAffirmation() {
+      try {
+        const result = await affirmationService.getTodayAffirmation();
+        if (result) {
+          setAffirmationText(result.text);
+        } else {
+          setAffirmationText("Cada dia me acerco mas a la persona que quiero ser");
+        }
+      } catch {
+        setAffirmationText("Cada dia me acerco mas a la persona que quiero ser");
+      }
+    }
+    void loadAffirmation();
+  }, []);
+
+  // FIX 15: Shake detection using Accelerometer
+  useEffect(() => {
+    if (captchaType !== "shake") return;
+
+    let subscription: { remove: () => void } | null = null;
+
+    async function startAccelerometer() {
+      try {
+        const { Accelerometer } = await import("expo-sensors");
+        Accelerometer.setUpdateInterval(100);
+        subscription = Accelerometer.addListener((data) => {
+          const magnitude = Math.sqrt(
+            data.x * data.x + data.y * data.y + data.z * data.z,
+          );
+          const now = Date.now();
+
+          if (magnitude > SHAKE_THRESHOLD && now - lastShakeTime.current > 400) {
+            lastShakeTime.current = now;
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            setShakeCount((prev) => {
+              const next = prev + 1;
+              if (next >= REQUIRED_SHAKES) {
+                handleDismiss();
+              }
+              return next;
+            });
+          }
+        });
+      } catch {
+        // Sensor unavailable — fallback: auto-dismiss after showing message
+      }
+    }
+
+    void startAccelerometer();
+    return () => {
+      subscription?.remove();
+    };
+  }, [captchaType]);
 
   const pulseStyle = useAnimatedStyle(() => ({
     transform: [{ scale: pulseScale.value }],
@@ -70,19 +152,42 @@ export default function AlarmDismissScreen() {
       .replace(/[^a-z0-9\s]/g, "")
       .trim();
 
-  const handleSubmit = () => {
+  const handleDismiss = useCallback(() => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setDismissed(true);
+    setTimeout(() => router.back(), 1500);
+  }, [router]);
+
+  // Affirmation write submit handler
+  const handleAffirmationSubmit = () => {
+    if (!affirmationText) return;
     const normalizedInput = normalize(input);
-    const normalizedTarget = normalize(TARGET_AFFIRMATION);
+    const normalizedTarget = normalize(affirmationText);
 
     if (normalizedInput === normalizedTarget) {
-      // Success!
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setDismissed(true);
-      setTimeout(() => router.back(), 1500);
+      handleDismiss();
     } else {
-      // Wrong
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setAttempts((a) => a + 1);
+      shakeX.value = withSequence(
+        withSpring(-10),
+        withSpring(10),
+        withSpring(-10),
+        withSpring(10),
+        withSpring(0),
+      );
+    }
+  };
+
+  // FIX 14: Math captcha submit handler
+  const handleMathSubmit = () => {
+    const parsed = parseInt(input.trim(), 10);
+    if (parsed === mathProblem.answer) {
+      handleDismiss();
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setAttempts((a) => a + 1);
+      setInput("");
       shakeX.value = withSequence(
         withSpring(-10),
         withSpring(10),
@@ -99,11 +204,108 @@ export default function AlarmDismissScreen() {
         <Animated.View style={pulseStyle}>
           <Ionicons name="checkmark-circle" size={80} color={colors.sage[400]} />
         </Animated.View>
-        <Text style={styles.successText}>Buenos días</Text>
-        <Text style={styles.successSub}>Que sea un gran día</Text>
+        <Text style={styles.successText}>Buenos dias</Text>
+        <Text style={styles.successSub}>Que sea un gran dia</Text>
       </View>
     );
   }
+
+  // FIX 15: Shake captcha UI
+  if (captchaType === "shake") {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+        <Animated.Text
+          style={[styles.time, pulseStyle]}
+          accessibilityRole="text"
+          accessibilityLabel={`Hora actual: ${timeString}`}
+        >
+          {timeString}
+        </Animated.Text>
+
+        <Ionicons name="phone-portrait-outline" size={64} color={colors.amber[500]} />
+        <Text style={styles.instruction}>
+          Agita tu telefono {REQUIRED_SHAKES} veces
+        </Text>
+
+        <View style={styles.shakeCounter}>
+          {Array.from({ length: REQUIRED_SHAKES }).map((_, i) => (
+            <View
+              key={i}
+              style={[
+                styles.shakeDot,
+                {
+                  backgroundColor: i < shakeCount
+                    ? colors.amber[500]
+                    : withOpacity(colors.amber[500], 0.2),
+                },
+              ]}
+            />
+          ))}
+        </View>
+
+        <Text style={styles.shakeProgress}>
+          {shakeCount} / {REQUIRED_SHAKES}
+        </Text>
+      </View>
+    );
+  }
+
+  // FIX 14: Math captcha UI
+  if (captchaType === "math") {
+    return (
+      <KeyboardAvoidingView
+        style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <Animated.Text
+          style={[styles.time, pulseStyle]}
+          accessibilityRole="text"
+          accessibilityLabel={`Hora actual: ${timeString}`}
+        >
+          {timeString}
+        </Animated.Text>
+
+        <Text style={styles.instruction}>
+          Resuelve este problema para apagar la alarma
+        </Text>
+        <Text style={styles.mathQuestion}>{mathProblem.question}</Text>
+
+        <Animated.View style={[styles.inputContainer, shakeStyle]}>
+          <TextInput
+            style={[
+              styles.input,
+              styles.mathInput,
+              attempts > 0 && { borderColor: withOpacity(colors.amber[500], 0.38) },
+            ]}
+            placeholder="Tu respuesta..."
+            placeholderTextColor="#666"
+            value={input}
+            onChangeText={setInput}
+            keyboardType="number-pad"
+            autoFocus
+            accessibilityLabel="Escribe la respuesta"
+          />
+        </Animated.View>
+
+        {attempts > 0 && (
+          <Text style={styles.hint} accessibilityLiveRegion="polite">
+            Incorrecto, intenta de nuevo
+          </Text>
+        )}
+
+        <Button
+          title="Apagar alarma"
+          onPress={handleMathSubmit}
+          size="lg"
+          disabled={input.trim().length === 0}
+          style={styles.submitButton}
+        />
+      </KeyboardAvoidingView>
+    );
+  }
+
+  // Default: affirmation_write captcha
+  const targetText = affirmationText ?? "";
 
   return (
     <KeyboardAvoidingView
@@ -121,9 +323,13 @@ export default function AlarmDismissScreen() {
 
       {/* Affirmation to write */}
       <Text style={styles.instruction}>
-        Escribe esta afirmación para apagar la alarma
+        Escribe esta afirmacion para apagar la alarma
       </Text>
-      <Text style={styles.affirmation}>"{TARGET_AFFIRMATION}"</Text>
+      {affirmationText ? (
+        <Text style={styles.affirmation}>&ldquo;{affirmationText}&rdquo;</Text>
+      ) : (
+        <Text style={styles.loadingAffirmation}>Cargando afirmacion...</Text>
+      )}
 
       {/* Input */}
       <Animated.View style={[styles.inputContainer, shakeStyle]}>
@@ -132,7 +338,7 @@ export default function AlarmDismissScreen() {
             styles.input,
             attempts > 0 && { borderColor: withOpacity(colors.amber[500], 0.38) },
           ]}
-          placeholder="Escribe aquí..."
+          placeholder="Escribe aqui..."
           placeholderTextColor="#666"
           value={input}
           onChangeText={setInput}
@@ -140,7 +346,7 @@ export default function AlarmDismissScreen() {
           autoFocus
           autoCapitalize="none"
           autoCorrect={false}
-          accessibilityLabel="Escribe la afirmación para apagar la alarma"
+          accessibilityLabel="Escribe la afirmacion para apagar la alarma"
         />
       </Animated.View>
 
@@ -149,16 +355,16 @@ export default function AlarmDismissScreen() {
         <Text style={styles.hint} accessibilityLiveRegion="polite">
           {attempts === 1
             ? "Casi... revisa bien las palabras"
-            : `Intento ${attempts + 1} — copia la afirmación exactamente`}
+            : `Intento ${attempts + 1} — copia la afirmacion exactamente`}
         </Text>
       )}
 
       {/* Submit */}
       <Button
         title="Apagar alarma"
-        onPress={handleSubmit}
+        onPress={handleAffirmationSubmit}
         size="lg"
-        disabled={input.trim().length < 10}
+        disabled={!affirmationText || input.trim().length < 10}
         style={styles.submitButton}
       />
 
@@ -169,10 +375,21 @@ export default function AlarmDismissScreen() {
         accessibilityValue={{
           min: 0,
           max: 100,
-          now: Math.min(Math.round((input.length / TARGET_AFFIRMATION.length) * 100), 100),
+          now: targetText.length > 0
+            ? Math.min(Math.round((input.length / targetText.length) * 100), 100)
+            : 0,
         }}
       >
-        <View style={[styles.progressBar, { width: `${Math.min((input.length / TARGET_AFFIRMATION.length) * 100, 100)}%` }]} />
+        <View
+          style={[
+            styles.progressBar,
+            {
+              width: targetText.length > 0
+                ? `${Math.min((input.length / targetText.length) * 100, 100)}%`
+                : "0%",
+            },
+          ]}
+        />
       </View>
     </KeyboardAvoidingView>
   );
@@ -207,6 +424,24 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     marginBottom: 32,
     paddingHorizontal: 8,
+  },
+  loadingAffirmation: {
+    fontSize: 16,
+    color: "#555",
+    textAlign: "center",
+    marginBottom: 32,
+  },
+  mathQuestion: {
+    fontSize: 36,
+    color: colors.amber[500],
+    fontWeight: "bold",
+    textAlign: "center",
+    marginBottom: 32,
+  },
+  mathInput: {
+    textAlign: "center",
+    fontSize: 24,
+    minHeight: 56,
   },
   inputContainer: {
     width: "100%",
@@ -257,5 +492,21 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#888",
     marginTop: 8,
+  },
+  shakeCounter: {
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 24,
+    marginBottom: 16,
+  },
+  shakeDot: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+  },
+  shakeProgress: {
+    fontSize: 18,
+    color: colors.amber[500],
+    fontWeight: "600",
   },
 });

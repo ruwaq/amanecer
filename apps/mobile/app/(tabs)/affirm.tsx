@@ -10,6 +10,7 @@ import { colors } from "@amanecer/ui";
 import { withOpacity } from "@amanecer/shared-utils";
 
 import { useAffirmationStore } from "../../features/affirmations/stores/affirmationStore";
+import * as affirmationService from "../../features/affirmations/services/affirmationService";
 import {
   shareAffirmation,
   copyAffirmation,
@@ -39,6 +40,7 @@ export default function AffirmScreen() {
   const recordView = useAffirmationStore((s) => s.recordView);
 
   const [surfaceSettings, setSurfaceSettings] = useState<SurfaceSettings>(getSurfaceSettings);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
 
   useEffect(() => {
     void init();
@@ -64,6 +66,43 @@ export default function AffirmScreen() {
       setSurfaceSettings(getSurfaceSettings());
     }, []),
   );
+
+  // FIX 12: Category chip press — filter affirmations by category
+  const handleCategoryPress = async (categoryId: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const isDeselect = selectedCategoryId === categoryId;
+    setSelectedCategoryId(isDeselect ? null : categoryId);
+
+    try {
+      if (isDeselect) {
+        // Deselect: get a new random affirmation
+        await nextAffirmation();
+      } else {
+        // Select: get a random affirmation from this category
+        const results = await affirmationService.getByCategory(categoryId);
+        const randomIndex = Math.floor(Math.random() * results.length);
+        const pick = results[randomIndex];
+        if (pick) {
+          useAffirmationStore.setState({
+            todayAffirmation: {
+              id: pick.id,
+              userId: pick.userId,
+              text: pick.text,
+              source: pick.source as "builtin" | "user" | "ai",
+              categoryId: pick.categoryId,
+              language: pick.language,
+              isFavorite: pick.isFavorite ?? false,
+              viewCount: pick.viewCount,
+              lastViewedAt: pick.lastViewedAt,
+              createdAt: pick.createdAt,
+            },
+          });
+        }
+      }
+    } catch {
+      // Silent failure — category filter is non-critical
+    }
+  };
 
   const handleDisplaySettings = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -303,17 +342,28 @@ export default function AffirmScreen() {
       <SectionTitle title={t("categories")} />
       {categories.length > 0 ? (
         <View style={styles.categoriesRow}>
-          {categories.map((cat) => (
-            <Pressable
-              key={cat.id}
-              style={[styles.categoryChip, { borderColor: withOpacity(cat.color, 0.25) }]}
-            >
-              <Text style={styles.categoryIcon}>{cat.icon}</Text>
-              <Text style={[styles.categoryChipText, { color: theme.text }]}>
-                {cat.name}
-              </Text>
-            </Pressable>
-          ))}
+          {categories.map((cat) => {
+            const isSelected = selectedCategoryId === cat.id;
+            return (
+              <Pressable
+                key={cat.id}
+                style={[
+                  styles.categoryChip,
+                  { borderColor: isSelected ? cat.color : withOpacity(cat.color, 0.25) },
+                  isSelected && { backgroundColor: withOpacity(cat.color, 0.12) },
+                ]}
+                onPress={() => void handleCategoryPress(cat.id)}
+                accessibilityRole="button"
+                accessibilityLabel={cat.name}
+                accessibilityState={{ selected: isSelected }}
+              >
+                <Text style={styles.categoryIcon}>{cat.icon}</Text>
+                <Text style={[styles.categoryChipText, { color: isSelected ? cat.color : theme.text }]}>
+                  {cat.name}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       ) : (
         <Text style={[styles.emptyCategoriesText, { color: theme.textTertiary }]}>
