@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from "re
 import * as Haptics from "expo-haptics";
 
 import { colors } from "@amanecer/ui";
-import { formatTime, withOpacity } from "@amanecer/shared-utils";
+import { formatDuration, formatTime, withOpacity } from "@amanecer/shared-utils";
 
 import { useSleepStore } from "../../features/sleep/stores/sleepStore";
 import { Button } from "../../shared/components/Button";
@@ -22,17 +22,41 @@ export default function SleepScreen() {
   const router = useRouter();
   const alarms = useSleepStore((s) => s.alarms);
   const nextAlarm = useSleepStore((s) => s.nextAlarm);
-  const isTracking = useSleepStore((s) => s.isTracking);
   const isLoading = useSleepStore((s) => s.isLoading);
   const error = useSleepStore((s) => s.error);
   const init = useSleepStore((s) => s.init);
   const toggleAlarm = useSleepStore((s) => s.toggleAlarm);
-  const startTracking = useSleepStore((s) => s.startTracking);
-  const stopTracking = useSleepStore((s) => s.stopTracking);
+  const sessions = useSleepStore((s) => s.sessions);
 
   useEffect(() => {
     void init();
   }, [init]);
+
+  const handleStartTracking = () => {
+    router.push("/sleep/tracking");
+  };
+
+  // Score color
+  const getScoreColor = (score: number): string => {
+    if (score < 50) return colors.error;
+    if (score < 75) return colors.warning;
+    return colors.success;
+  };
+
+  // Format date for session cards
+  const formatSessionDate = (date: Date): string => {
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+    if (days === 0) return "Hoy";
+    if (days === 1) return "Ayer";
+    if (days < 7) return `Hace ${days} días`;
+
+    const d = date.getDate().toString().padStart(2, "0");
+    const m = (date.getMonth() + 1).toString().padStart(2, "0");
+    return `${d}/${m}`;
+  };
 
   if (isLoading) {
     return (
@@ -41,7 +65,7 @@ export default function SleepScreen() {
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={theme.primary} />
           <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
-            Cargando alarmas...
+            Cargando...
           </Text>
         </View>
       </ScreenContainer>
@@ -84,34 +108,28 @@ export default function SleepScreen() {
       )}
 
       {/* Sleep Tracking Button */}
-      <Card
-        variant={isTracking ? "default" : "outlined"}
-        style={[
-          styles.trackingCard,
-          isTracking && { backgroundColor: withOpacity(theme.primary, 0.08) },
-        ]}
-      >
+      <Card variant="outlined" style={styles.trackingCard}>
         <View style={styles.trackingRow}>
           <View style={styles.trackingInfo}>
             <Ionicons
-              name={isTracking ? "radio" : "bed-outline"}
+              name="bed-outline"
               size={24}
-              color={isTracking ? theme.primary : theme.textSecondary}
+              color={theme.textSecondary}
             />
             <View style={styles.trackingText}>
               <Text style={[styles.trackingTitle, { color: theme.text }]}>
-                {isTracking ? "Rastreando sueño..." : "Rastreo de sueño"}
+                Rastreo de sueño
               </Text>
               <Text style={[styles.trackingSubtitle, { color: theme.textSecondary }]}>
-                {isTracking ? "Acelerómetro activo" : "Coloca el teléfono en la cama"}
+                Coloca el teléfono en la cama
               </Text>
             </View>
           </View>
           <Button
-            title={isTracking ? "Parar" : "Iniciar"}
-            variant={isTracking ? "secondary" : "primary"}
+            title="Iniciar"
+            variant="primary"
             size="sm"
-            onPress={isTracking ? stopTracking : startTracking}
+            onPress={handleStartTracking}
           />
         </View>
       </Card>
@@ -227,14 +245,58 @@ export default function SleepScreen() {
         ))
       )}
 
-      {/* Last Night Summary (placeholder) */}
-      <SectionTitle title="Anoche" />
-      <Card variant="outlined" style={styles.emptyCard}>
-        <Ionicons name="moon-outline" size={40} color={theme.textTertiary} />
-        <Text style={[styles.emptyText, { color: theme.textTertiary }]}>
-          Inicia el rastreo esta noche para ver tu resumen aquí
-        </Text>
-      </Card>
+      {/* History Section */}
+      <SectionTitle title="Historial" />
+      {sessions.length === 0 ? (
+        <Card variant="outlined" style={styles.emptyCard}>
+          <Ionicons name="moon-outline" size={40} color={theme.textTertiary} />
+          <Text style={[styles.emptyText, { color: theme.textTertiary }]}>
+            Inicia el rastreo esta noche para ver tu historial aquí
+          </Text>
+        </Card>
+      ) : (
+        sessions.map((session) => (
+          <Pressable
+            key={session.id}
+            onPress={() => router.push(`/sleep/report/${session.id}`)}
+            accessibilityRole="button"
+            accessibilityLabel={`Sesión de sueño del ${formatSessionDate(session.startedAt)}, puntuación ${session.sleepScore ?? 0}`}
+          >
+            <Card style={styles.sessionCard}>
+              <View style={styles.sessionRow}>
+                <View style={styles.sessionInfo}>
+                  <Text style={[styles.sessionDate, { color: theme.text }]}>
+                    {formatSessionDate(session.startedAt)}
+                  </Text>
+                  <Text style={[styles.sessionDuration, { color: theme.textSecondary }]}>
+                    {session.duration ? formatDuration(session.duration) : "—"}
+                  </Text>
+                </View>
+                {session.sleepScore !== null && (
+                  <View style={styles.sessionScoreContainer}>
+                    <Text
+                      style={[
+                        styles.sessionScore,
+                        { color: getScoreColor(session.sleepScore) },
+                      ]}
+                    >
+                      {session.sleepScore}
+                    </Text>
+                    <Text style={[styles.sessionScoreUnit, { color: theme.textTertiary }]}>
+                      pts
+                    </Text>
+                  </View>
+                )}
+                <Ionicons
+                  name="chevron-forward"
+                  size={18}
+                  color={theme.textTertiary}
+                />
+              </View>
+            </Card>
+          </Pressable>
+        ))
+      )}
     </ScreenContainer>
   );
 }
@@ -363,5 +425,37 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: "center",
     paddingHorizontal: 20,
+  },
+  // Session history cards
+  sessionCard: {
+    marginBottom: 8,
+  },
+  sessionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  sessionInfo: {
+    flex: 1,
+  },
+  sessionDate: {
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  sessionDuration: {
+    fontSize: 13,
+    marginTop: 2,
+  },
+  sessionScoreContainer: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    marginRight: 8,
+  },
+  sessionScore: {
+    fontSize: 24,
+    fontWeight: "bold",
+  },
+  sessionScoreUnit: {
+    fontSize: 12,
+    marginLeft: 2,
   },
 });

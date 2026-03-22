@@ -6,6 +6,7 @@ import { useColorScheme } from "react-native";
 import "react-native-reanimated";
 
 import { DatabaseProvider } from "../shared/providers/DatabaseProvider";
+import { NotificationProvider } from "../shared/providers/NotificationProvider";
 import { ThemeProvider } from "../shared/theme/ThemeProvider";
 import { useThemeStore } from "../shared/stores/themeStore";
 import { Preferences } from "../shared/services/storage";
@@ -48,6 +49,7 @@ function RootLayoutInner() {
         <Stack.Screen name="(onboarding)" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="alarm" />
+        <Stack.Screen name="sleep" />
         <Stack.Screen name="gratitude" />
         <Stack.Screen
           name="(modals)/alarm-dismiss"
@@ -75,7 +77,9 @@ export default function RootLayout() {
   return (
     <DatabaseProvider>
       <ThemeProvider>
-        <RootLayoutInner />
+        <NotificationProvider>
+          <RootLayoutInner />
+        </NotificationProvider>
       </ThemeProvider>
     </DatabaseProvider>
   );

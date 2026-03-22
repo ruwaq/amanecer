@@ -1,0 +1,339 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useKeepAwake } from "expo-keep-awake";
+import { useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+
+import { colors } from "@amanecer/ui";
+import { formatDuration, withOpacity } from "@amanecer/shared-utils";
+import type { SleepPhaseType } from "@amanecer/shared-types";
+
+import { useSleepTracking } from "../../features/sleep/hooks/useSleepTracking";
+
+// ── Night-mode colors from tokens ─────────────────
+const NIGHT_BG = colors.black;
+const CLOCK_COLOR = colors.amber[500];
+const CLOCK_DIM = withOpacity(colors.amber[500], 0.6);
+const PHASE_COLORS: Record<SleepPhaseType, string> = {
+  deep: colors.lavender[800],
+  light: colors.lavender[700],
+  rem: colors.lavender[500],
+  wake: colors.neutral[500],
+};
+const PHASE_LABELS: Record<SleepPhaseType, string> = {
+  deep: "Sueño profundo",
+  light: "Sueño ligero",
+  rem: "REM",
+  wake: "Despierto",
+};
+
+// ── Movement bar graph data ───────────────────────
+type BarSample = { phase: SleepPhaseType; timestamp: number };
+const MAX_BARS = 30;
+
+export default function TrackingScreen() {
+  useKeepAwake();
+
+  const router = useRouter();
+  const {
+    isTracking,
+    elapsedTime,
+    currentPhase,
+    startTracking,
+    stopTracking,
+  } = useSleepTracking();
+
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+  const [recentBars, setRecentBars] = useState<BarSample[]>([]);
+  const barIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Update clock every second
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Collect bar samples every minute while tracking
+  useEffect(() => {
+    if (isTracking && currentPhase) {
+      barIntervalRef.current = setInterval(() => {
+        setRecentBars((prev) => {
+          const next = [
+            ...prev,
+            { phase: currentPhase, timestamp: Date.now() },
+          ];
+          // Keep only the last MAX_BARS samples
+          return next.slice(-MAX_BARS);
+        });
+      }, 60_000);
+
+      // Add initial sample
+      setRecentBars((prev) => [
+        ...prev,
+        { phase: currentPhase, timestamp: Date.now() },
+      ]);
+    }
+
+    return () => {
+      if (barIntervalRef.current) {
+        clearInterval(barIntervalRef.current);
+        barIntervalRef.current = null;
+      }
+    };
+  }, [isTracking, currentPhase]);
+
+  // Start tracking when screen opens
+  useEffect(() => {
+    let mounted = true;
+
+    const start = async () => {
+      try {
+        await startTracking();
+      } catch {
+        if (mounted) {
+          Alert.alert(
+            "Error",
+            "No se pudo iniciar el rastreo del sueño. Verifica los permisos del acelerómetro.",
+            [{ text: "OK", onPress: () => router.back() }],
+          );
+        }
+      }
+    };
+
+    void start();
+
+    return () => {
+      mounted = false;
+    };
+    // Only run on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleStop = useCallback(() => {
+    Alert.alert(
+      "Detener rastreo",
+      "¿Deseas detener el rastreo del sueño?",
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Detener",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              const sessionId = await stopTracking();
+              if (sessionId) {
+                router.replace(`/sleep/report/${sessionId}`);
+              } else {
+                router.back();
+              }
+            } catch {
+              router.back();
+            }
+          },
+        },
+      ],
+    );
+  }, [stopTracking, router]);
+
+  // Format time as HH:MM
+  const hours = currentTime.getHours().toString().padStart(2, "0");
+  const minutes = currentTime.getMinutes().toString().padStart(2, "0");
+
+  // Bar heights based on phase type
+  const getBarHeight = (phase: SleepPhaseType): number => {
+    switch (phase) {
+      case "deep":
+        return 40;
+      case "light":
+        return 28;
+      case "rem":
+        return 34;
+      case "wake":
+        return 14;
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      {/* Clock */}
+      <View style={styles.clockSection}>
+        <Text style={styles.clockText}>
+          {hours}
+          <Text style={styles.clockColon}>:</Text>
+          {minutes}
+        </Text>
+      </View>
+
+      {/* Tracking info */}
+      <View style={styles.infoSection}>
+        {isTracking && (
+          <Text style={styles.elapsedText}>
+            Rastreando: {formatDuration(elapsedTime)}
+          </Text>
+        )}
+
+        {/* Current phase indicator */}
+        {currentPhase && (
+          <View style={styles.phaseRow}>
+            <View
+              style={[
+                styles.phaseDot,
+                { backgroundColor: PHASE_COLORS[currentPhase] },
+              ]}
+            />
+            <Text style={styles.phaseText}>
+              {PHASE_LABELS[currentPhase]}
+            </Text>
+          </View>
+        )}
+      </View>
+
+      {/* Movement graph - simple bars */}
+      <View style={styles.graphSection}>
+        <View style={styles.graphContainer}>
+          {recentBars.map((bar, index) => (
+            <View
+              key={`${bar.timestamp}-${index}`}
+              style={[
+                styles.bar,
+                {
+                  height: getBarHeight(bar.phase),
+                  backgroundColor: withOpacity(
+                    PHASE_COLORS[bar.phase],
+                    0.7,
+                  ),
+                },
+              ]}
+            />
+          ))}
+          {/* Fill remaining space with empty bars */}
+          {Array.from({ length: Math.max(0, MAX_BARS - recentBars.length) }).map(
+            (_, index) => (
+              <View
+                key={`empty-${index}`}
+                style={[
+                  styles.bar,
+                  {
+                    height: 4,
+                    backgroundColor: withOpacity(colors.neutral[700], 0.3),
+                  },
+                ]}
+              />
+            ),
+          )}
+        </View>
+        <Text style={styles.graphLabel}>Últimos 30 minutos</Text>
+      </View>
+
+      {/* Stop button */}
+      <View style={styles.bottomSection}>
+        <Pressable
+          onPress={handleStop}
+          accessibilityRole="button"
+          accessibilityLabel="Detener rastreo del sueño"
+          style={({ pressed }) => [
+            styles.stopButton,
+            { opacity: pressed ? 0.7 : 1 },
+          ]}
+        >
+          <Ionicons name="stop-circle-outline" size={24} color={CLOCK_DIM} />
+          <Text style={styles.stopText}>Parar</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: NIGHT_BG,
+    paddingHorizontal: 24,
+    justifyContent: "center",
+  },
+  clockSection: {
+    alignItems: "center",
+    marginTop: 80,
+  },
+  clockText: {
+    fontSize: 96,
+    fontWeight: "200",
+    color: CLOCK_COLOR,
+    letterSpacing: -4,
+  },
+  clockColon: {
+    color: CLOCK_DIM,
+  },
+  infoSection: {
+    alignItems: "center",
+    marginTop: 24,
+    gap: 12,
+  },
+  elapsedText: {
+    fontSize: 16,
+    color: CLOCK_DIM,
+  },
+  phaseRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  phaseDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  phaseText: {
+    fontSize: 14,
+    color: withOpacity(colors.neutral[300], 0.7),
+  },
+  graphSection: {
+    marginTop: 48,
+    alignItems: "center",
+  },
+  graphContainer: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    height: 50,
+    gap: 2,
+  },
+  bar: {
+    width: 6,
+    borderRadius: 3,
+  },
+  graphLabel: {
+    fontSize: 12,
+    color: withOpacity(colors.neutral[500], 0.5),
+    marginTop: 8,
+  },
+  bottomSection: {
+    position: "absolute",
+    bottom: 60,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+  },
+  stopButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 14,
+    paddingHorizontal: 32,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: withOpacity(colors.neutral[500], 0.3),
+  },
+  stopText: {
+    fontSize: 16,
+    color: CLOCK_DIM,
+    fontWeight: "500",
+  },
+});

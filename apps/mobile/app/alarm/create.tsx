@@ -25,6 +25,8 @@ import { Card } from "../../shared/components/Card";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
 import { SectionTitle } from "../../shared/components/SectionTitle";
 import { useTheme } from "../../shared/theme/ThemeProvider";
+import { Preferences } from "../../shared/services/storage";
+import { notificationService } from "../../shared/services/notificationService";
 
 const DAY_LABELS = ["D", "L", "M", "X", "J", "V", "S"];
 
@@ -102,6 +104,11 @@ export default function CreateAlarmScreen() {
         snoozeDuration,
         maxSnoozes,
       });
+
+      // Schedule bedtime reminder based on this alarm
+      const sleepHours = Preferences.getGoalSleepHours();
+      await notificationService.scheduleBedtimeReminder(hour, minute, sleepHours);
+
       router.back();
     } catch (err) {
       Alert.alert(

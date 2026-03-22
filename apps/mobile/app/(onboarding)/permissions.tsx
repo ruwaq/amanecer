@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import * as Notifications from "expo-notifications";
 import { Accelerometer } from "expo-sensors";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
@@ -11,6 +10,7 @@ import { withOpacity } from "@amanecer/shared-utils";
 
 import { Button } from "../../shared/components/Button";
 import { useTheme } from "../../shared/theme/ThemeProvider";
+import { notificationService } from "../../shared/services/notificationService";
 
 type PermissionItem = {
   id: string;
@@ -47,8 +47,8 @@ export default function PermissionsScreen() {
     setRequesting(id);
     try {
       if (id === "notifications") {
-        const { status } = await Notifications.requestPermissionsAsync();
-        setGranted((prev) => ({ ...prev, [id]: status === "granted" }));
+        const granted = await notificationService.requestPermissions();
+        setGranted((prev) => ({ ...prev, [id]: granted }));
       } else if (id === "sensors") {
         const { status } = await Accelerometer.requestPermissionsAsync();
         setGranted((prev) => ({ ...prev, [id]: status === "granted" }));

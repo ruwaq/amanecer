@@ -4,11 +4,16 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import type { Alarm, SleepSession } from "@amanecer/shared-types";
 import { mmkvStorage } from "../../../shared/services/storage";
 import * as alarmService from "../services/alarmService";
+import * as sleepTrackingService from "../services/sleepTrackingService";
 
 type SleepState = {
   // Tracking state (in-memory only, not persisted)
   isTracking: boolean;
   currentSession: SleepSession | null;
+  currentSessionId: string | null;
+
+  // Sessions from DB
+  sessions: SleepSession[];
 
   // Alarms from DB
   alarms: Alarm[];
@@ -22,6 +27,7 @@ type SleepState = {
   init: () => Promise<void>;
   startTracking: () => void;
   stopTracking: () => void;
+  loadSessions: () => Promise<void>;
   addAlarm: (
     data: Omit<Alarm, "id" | "userId" | "createdAt" | "updatedAt">,
   ) => Promise<void>;
@@ -40,6 +46,8 @@ export const useSleepStore = create<SleepState>()(
     (set, get) => ({
       isTracking: false,
       currentSession: null,
+      currentSessionId: null,
+      sessions: [],
       alarms: [],
       nextAlarm: null,
       isLoading: false,
@@ -61,6 +69,9 @@ export const useSleepStore = create<SleepState>()(
             nextAlarm: mappedNext,
             isLoading: false,
           });
+
+          // Load sessions in background (non-blocking)
+          void get().loadSessions();
         } catch (err) {
           set({
             isLoading: false,
@@ -72,10 +83,26 @@ export const useSleepStore = create<SleepState>()(
         }
       },
 
+      loadSessions: async () => {
+        try {
+          const recentSessions =
+            await sleepTrackingService.getRecentSessions(10);
+          set({ sessions: recentSessions });
+        } catch (err) {
+          // Silently fail — sessions are supplementary data
+          set({
+            error:
+              err instanceof Error
+                ? err.message
+                : "Failed to load sessions",
+          });
+        }
+      },
+
       startTracking: () => set({ isTracking: true }),
 
       stopTracking: () =>
-        set({ isTracking: false, currentSession: null }),
+        set({ isTracking: false, currentSession: null, currentSessionId: null }),
 
       addAlarm: async (data) => {
         set({ error: null });

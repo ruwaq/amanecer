@@ -9,6 +9,7 @@ import { Button } from "../../shared/components/Button";
 import { Card } from "../../shared/components/Card";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 import { Preferences } from "../../shared/services/storage";
+import { notificationService } from "../../shared/services/notificationService";
 import { getTodayAffirmation } from "../../features/affirmations/services/affirmationService";
 
 const CHRONOTYPE_LABELS: Record<string, string> = {
@@ -48,8 +49,10 @@ export default function ReadyScreen() {
     loadAffirmation();
   }, []);
 
-  const handleStart = () => {
+  const handleStart = async () => {
     Preferences.setOnboardingComplete(true);
+    // Schedule all notifications based on user's chronotype
+    await notificationService.rescheduleAll();
     router.replace("/(tabs)/sleep");
   };
 
