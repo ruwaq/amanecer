@@ -1,4 +1,4 @@
-import { Stack } from "expo-router";
+import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -8,6 +8,7 @@ import "react-native-reanimated";
 import { DatabaseProvider } from "../shared/providers/DatabaseProvider";
 import { ThemeProvider } from "../shared/theme/ThemeProvider";
 import { useThemeStore } from "../shared/stores/themeStore";
+import { Preferences } from "../shared/services/storage";
 
 export { ErrorBoundary } from "expo-router";
 
@@ -17,16 +18,37 @@ export const unstable_settings = {
 
 SplashScreen.preventAutoHideAsync();
 
+function useOnboardingRedirect() {
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    const isOnboardingComplete = Preferences.getOnboardingComplete();
+    const inOnboarding = segments[0] === "(onboarding)";
+
+    if (!isOnboardingComplete && !inOnboarding) {
+      router.replace("/(onboarding)/welcome");
+    } else if (isOnboardingComplete && inOnboarding) {
+      router.replace("/(tabs)/sleep");
+    }
+  }, [segments, router]);
+}
+
 function RootLayoutInner() {
   const colorScheme = useColorScheme();
   const themeMode = useThemeStore((s) => s.mode);
   const isDark = themeMode === "auto" ? colorScheme === "dark" : themeMode === "dark";
 
+  useOnboardingRedirect();
+
   return (
     <>
       <StatusBar style={isDark ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(onboarding)" />
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="alarm" />
+        <Stack.Screen name="gratitude" />
         <Stack.Screen
           name="(modals)/alarm-dismiss"
           options={{ presentation: "fullScreenModal", animation: "fade" }}

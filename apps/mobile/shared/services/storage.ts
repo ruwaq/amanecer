@@ -32,4 +32,11 @@ export const Preferences = {
 
   getLastSeedVersion: () => mmkv.getNumber("last-seed-version") ?? 0,
   setLastSeedVersion: (v: number) => mmkv.set("last-seed-version", v),
+
+  getGoals: (): string[] => {
+    const raw = mmkv.getString("onboarding-goals");
+    if (!raw) return [];
+    return JSON.parse(raw) as string[];
+  },
+  setGoals: (goals: string[]) => mmkv.set("onboarding-goals", JSON.stringify(goals)),
 };

@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
@@ -17,6 +18,7 @@ const DAY_LABELS = ["D", "L", "M", "X", "J", "V", "S"];
 
 export default function SleepScreen() {
   const theme = useTheme();
+  const router = useRouter();
   const alarms = useSleepStore((s) => s.alarms);
   const nextAlarm = useSleepStore((s) => s.nextAlarm);
   const isTracking = useSleepStore((s) => s.isTracking);
@@ -117,7 +119,7 @@ export default function SleepScreen() {
       <SectionTitle
         title="Alarmas"
         action={
-          <Pressable>
+          <Pressable onPress={() => router.push("/alarm/create")}>
             <Ionicons name="add-circle-outline" size={28} color={theme.primary} />
           </Pressable>
         }
@@ -132,7 +134,11 @@ export default function SleepScreen() {
         </Card>
       ) : (
         alarms.map((alarm) => (
-          <Card key={alarm.id} style={styles.alarmCard}>
+          <Pressable
+            key={alarm.id}
+            onPress={() => router.push(`/alarm/${alarm.id}`)}
+          >
+          <Card style={styles.alarmCard}>
             <View style={styles.alarmRow}>
               <View style={styles.alarmTimeContainer}>
                 <Text
@@ -204,6 +210,7 @@ export default function SleepScreen() {
               </Text>
             </View>
           </Card>
+          </Pressable>
         ))
       )}
 

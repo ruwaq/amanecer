@@ -1,0 +1,194 @@
+import { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
+import { StyleSheet, Text, View } from "react-native";
+
+import { spacing, typography } from "@amanecer/ui";
+import { withOpacity } from "@amanecer/shared-utils";
+
+import { Button } from "../../shared/components/Button";
+import { Card } from "../../shared/components/Card";
+import { useTheme } from "../../shared/theme/ThemeProvider";
+import { Preferences } from "../../shared/services/storage";
+import { getTodayAffirmation } from "../../features/affirmations/services/affirmationService";
+
+const CHRONOTYPE_LABELS: Record<string, string> = {
+  early_bird: "\u{1F305} Alondra",
+  intermediate: "\u{2696}\u{FE0F} Intermedio",
+  night_owl: "\u{1F319} B\u{00FA}ho",
+};
+
+const GOAL_LABELS: Record<string, string> = {
+  better_sleep: "\u{1F319} Dormir mejor",
+  wake_energy: "\u{26A1} Despertar con energ\u{00ED}a",
+  reduce_stress: "\u{1F9D8} Reducir estr\u{00E9}s",
+  be_positive: "\u{2728} Ser m\u{00E1}s positivo/a",
+  practice_gratitude: "\u{1F64F} Practicar gratitud",
+  build_habits: "\u{1F331} Crear mejores h\u{00E1}bitos",
+};
+
+export default function ReadyScreen() {
+  const theme = useTheme();
+  const router = useRouter();
+  const [affirmation, setAffirmation] = useState<string | null>(null);
+
+  const chronotype = Preferences.getChronotype();
+  const goals = Preferences.getGoals();
+
+  useEffect(() => {
+    async function loadAffirmation() {
+      try {
+        const result = await getTodayAffirmation();
+        if (result) {
+          setAffirmation(result.text);
+        }
+      } catch {
+        // DB might not have data yet; that's fine
+      }
+    }
+    loadAffirmation();
+  }, []);
+
+  const handleStart = () => {
+    Preferences.setOnboardingComplete(true);
+    router.replace("/(tabs)/sleep");
+  };
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.content}>
+        <Text style={styles.celebrateEmoji}>{"\u{1F389}"}</Text>
+        <Text style={[styles.title, { color: theme.text }]}>
+          {"\u{00A1}"}Todo listo!
+        </Text>
+
+        <Card style={styles.summaryCard}>
+          <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>
+            Tu perfil
+          </Text>
+          <Text style={[styles.summaryValue, { color: theme.text }]}>
+            {CHRONOTYPE_LABELS[chronotype] ?? "Intermedio"}
+          </Text>
+          {goals.length > 0 && (
+            <>
+              <Text style={[styles.summaryLabel, { color: theme.textSecondary, marginTop: spacing[3] }]}>
+                Tus objetivos
+              </Text>
+              <View style={styles.goalTags}>
+                {goals.map((g) => (
+                  <View
+                    key={g}
+                    style={[
+                      styles.goalTag,
+                      { backgroundColor: withOpacity(theme.primary, 0.1) },
+                    ]}
+                  >
+                    <Text style={[styles.goalTagText, { color: theme.primary }]}>
+                      {GOAL_LABELS[g] ?? g}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          )}
+        </Card>
+
+        {affirmation && (
+          <Card
+            variant="elevated"
+            style={[
+              styles.affirmationCard,
+              { backgroundColor: withOpacity(theme.primary, 0.06) },
+            ]}
+          >
+            <Text style={[styles.affirmationLabel, { color: theme.textSecondary }]}>
+              Tu primera afirmaci{"\u{00F3}"}n del d{"\u{00ED}"}a
+            </Text>
+            <Text style={[styles.affirmationText, { color: theme.text }]}>
+              {"\u{201C}"}{affirmation}{"\u{201D}"}
+            </Text>
+          </Card>
+        )}
+      </View>
+
+      <View style={styles.footer}>
+        <Button
+          title="Empezar"
+          onPress={handleStart}
+          size="lg"
+        />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    paddingHorizontal: spacing[5],
+    justifyContent: "space-between",
+  },
+  content: {
+    flex: 1,
+    paddingTop: spacing[8],
+    alignItems: "center",
+  },
+  celebrateEmoji: {
+    fontSize: 64,
+    marginBottom: spacing[2],
+  },
+  title: {
+    fontSize: typography.fontSize["3xl"],
+    fontWeight: "bold",
+    marginBottom: spacing[8],
+  },
+  summaryCard: {
+    width: "100%",
+    marginBottom: spacing[4],
+  },
+  summaryLabel: {
+    fontSize: typography.fontSize.xs,
+    fontWeight: "600",
+    textTransform: "uppercase",
+    letterSpacing: 1,
+    marginBottom: spacing[1],
+  },
+  summaryValue: {
+    fontSize: typography.fontSize.lg,
+    fontWeight: "600",
+  },
+  goalTags: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing[2],
+    marginTop: spacing[1],
+  },
+  goalTag: {
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[1],
+    borderRadius: 20,
+  },
+  goalTagText: {
+    fontSize: typography.fontSize.xs,
+    fontWeight: "500",
+  },
+  affirmationCard: {
+    width: "100%",
+    alignItems: "center",
+  },
+  affirmationLabel: {
+    fontSize: typography.fontSize.xs,
+    fontWeight: "600",
+    textTransform: "uppercase",
+    letterSpacing: 1,
+    marginBottom: spacing[3],
+  },
+  affirmationText: {
+    fontSize: typography.fontSize.xl,
+    fontWeight: "600",
+    textAlign: "center",
+    lineHeight: typography.fontSize.xl * typography.lineHeight.relaxed,
+  },
+  footer: {
+    paddingBottom: spacing[10],
+  },
+});

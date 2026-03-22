@@ -1,0 +1,278 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+
+import type { MoodLevel } from "@amanecer/shared-types";
+import { withOpacity } from "@amanecer/shared-utils";
+
+import { useGratitudeStore } from "../../features/gratitude/stores/gratitudeStore";
+import { ScreenContainer } from "../../shared/components/ScreenContainer";
+import { ScreenHeader } from "../../shared/components/ScreenHeader";
+import { Card } from "../../shared/components/Card";
+import { useTheme } from "../../shared/theme/ThemeProvider";
+
+const MOOD_DISPLAY: Record<number, { emoji: string; label: string }> = {
+  1: { emoji: "😔", label: "Mal" },
+  2: { emoji: "😕", label: "Bajo" },
+  3: { emoji: "😐", label: "Normal" },
+  4: { emoji: "🙂", label: "Bien" },
+  5: { emoji: "😊", label: "Genial" },
+};
+
+function formatFullDate(date: Date): string {
+  const d = new Date(date);
+  const day = d.getDate();
+  const months = [
+    "enero", "febrero", "marzo", "abril", "mayo", "junio",
+    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+  ];
+  const month = months[d.getMonth()];
+  const year = d.getFullYear();
+  const hours = d.getHours().toString().padStart(2, "0");
+  const minutes = d.getMinutes().toString().padStart(2, "0");
+  return `${day} de ${month} ${year}, ${hours}:${minutes}`;
+}
+
+export default function ViewGratitudeEntryScreen() {
+  const theme = useTheme();
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+
+  const recentEntries = useGratitudeStore((s) => s.recentEntries);
+  const todayPrompt = useGratitudeStore((s) => s.todayPrompt);
+
+  const entry = recentEntries.find((e) => e.id === id);
+
+  if (!entry) {
+    return (
+      <ScreenContainer>
+        <ScreenHeader
+          title="Entrada"
+          action={
+            <Pressable onPress={() => router.back()}>
+              <Ionicons name="close" size={24} color={theme.text} />
+            </Pressable>
+          }
+        />
+        <View style={styles.centered}>
+          <Ionicons
+            name="document-text-outline"
+            size={48}
+            color={theme.textTertiary}
+          />
+          <Text style={[styles.notFoundText, { color: theme.textTertiary }]}>
+            Entrada no encontrada
+          </Text>
+          <Pressable
+            onPress={() => router.back()}
+            style={[styles.backButton, { backgroundColor: theme.primary }]}
+          >
+            <Text style={[styles.backButtonText, { color: theme.primaryText }]}>
+              Volver
+            </Text>
+          </Pressable>
+        </View>
+      </ScreenContainer>
+    );
+  }
+
+  const moodInfo = entry.mood
+    ? MOOD_DISPLAY[entry.mood as MoodLevel]
+    : null;
+
+  const promptText =
+    entry.promptId === todayPrompt?.id
+      ? todayPrompt.text
+      : null;
+
+  const tags: string[] = Array.isArray(entry.tags) ? entry.tags : [];
+
+  return (
+    <ScreenContainer>
+      <ScreenHeader
+        title="Entrada"
+        action={
+          <Pressable onPress={() => router.back()}>
+            <Ionicons name="close" size={24} color={theme.text} />
+          </Pressable>
+        }
+      />
+
+      {/* Date */}
+      <Text style={[styles.dateText, { color: theme.textSecondary }]}>
+        {formatFullDate(entry.createdAt)}
+      </Text>
+
+      {/* Mood */}
+      {moodInfo ? (
+        <View
+          style={[
+            styles.moodBadge,
+            { backgroundColor: withOpacity(theme.primary, 0.1) },
+          ]}
+        >
+          <Text style={styles.moodEmoji}>{moodInfo.emoji}</Text>
+          <Text style={[styles.moodLabel, { color: theme.primary }]}>
+            {moodInfo.label}
+          </Text>
+        </View>
+      ) : null}
+
+      {/* Prompt that inspired the entry */}
+      {promptText ? (
+        <View
+          style={[
+            styles.promptCard,
+            {
+              backgroundColor: withOpacity(theme.primary, 0.06),
+              borderColor: withOpacity(theme.primary, 0.15),
+            },
+          ]}
+        >
+          <Ionicons name="sparkles" size={14} color={theme.primary} />
+          <Text
+            style={[styles.promptText, { color: theme.textSecondary }]}
+          >
+            {promptText}
+          </Text>
+        </View>
+      ) : null}
+
+      {/* Content */}
+      <Card style={styles.contentCard}>
+        <Text style={[styles.contentText, { color: theme.text }]}>
+          {entry.content}
+        </Text>
+      </Card>
+
+      {/* Tags */}
+      {tags.length > 0 ? (
+        <View style={styles.tagsRow}>
+          {tags.map((tag) => (
+            <View
+              key={tag}
+              style={[
+                styles.tagChip,
+                {
+                  backgroundColor: withOpacity(theme.accent, 0.12),
+                  borderColor: withOpacity(theme.accent, 0.25),
+                },
+              ]}
+            >
+              <Text style={[styles.tagText, { color: theme.accent }]}>
+                {tag}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {/* Back button */}
+      <Pressable
+        onPress={() => router.back()}
+        style={[styles.footerButton, { backgroundColor: theme.surfaceVariant }]}
+      >
+        <Ionicons name="arrow-back" size={18} color={theme.text} />
+        <Text style={[styles.footerButtonText, { color: theme.text }]}>
+          Volver
+        </Text>
+      </Pressable>
+    </ScreenContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  centered: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    paddingVertical: 80,
+  },
+  notFoundText: {
+    fontSize: 15,
+    marginTop: 8,
+  },
+  backButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderRadius: 10,
+    marginTop: 12,
+  },
+  backButtonText: {
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  dateText: {
+    fontSize: 14,
+    marginBottom: 16,
+  },
+  moodBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    marginBottom: 16,
+  },
+  moodEmoji: {
+    fontSize: 18,
+  },
+  moodLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  promptCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 16,
+  },
+  promptText: {
+    fontSize: 14,
+    lineHeight: 20,
+    flex: 1,
+    fontStyle: "italic",
+  },
+  contentCard: {
+    marginBottom: 16,
+  },
+  contentText: {
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  tagsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 24,
+  },
+  tagChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  tagText: {
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  footerButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginTop: 8,
+  },
+  footerButtonText: {
+    fontSize: 15,
+    fontWeight: "600",
+  },
+});

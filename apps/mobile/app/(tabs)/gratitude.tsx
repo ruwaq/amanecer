@@ -1,15 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import { useRouter } from "expo-router";
+import { useEffect } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
-import type { MoodLevel } from "@amanecer/shared-types";
 import { colors } from "@amanecer/ui";
 import { getTimeOfDay, withOpacity } from "@amanecer/shared-utils";
 
 import { useGratitudeStore } from "../../features/gratitude/stores/gratitudeStore";
 import { Card } from "../../shared/components/Card";
-import { MoodSelector } from "../../shared/components/MoodSelector";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
 import { ScreenHeader } from "../../shared/components/ScreenHeader";
 import { SectionTitle } from "../../shared/components/SectionTitle";
@@ -19,38 +17,21 @@ const GARDEN_EMOJIS = ["🌱", "🌿", "🌻", "🌳", "🌺"];
 
 export default function GratitudeScreen() {
   const theme = useTheme();
-  const [selectedMood, setSelectedMood] = useState<MoodLevel | null>(null);
-  const [entry, setEntry] = useState("");
-  const [showInput, setShowInput] = useState(false);
+  const router = useRouter();
 
   const todayPrompt = useGratitudeStore((s) => s.todayPrompt);
   const recentEntries = useGratitudeStore((s) => s.recentEntries);
   const currentStreak = useGratitudeStore((s) => s.currentStreak);
   const gardenLevel = useGratitudeStore((s) => s.gardenLevel);
   const isLoading = useGratitudeStore((s) => s.isLoading);
-  const isSaving = useGratitudeStore((s) => s.isSaving);
   const error = useGratitudeStore((s) => s.error);
   const init = useGratitudeStore((s) => s.init);
-  const saveEntry = useGratitudeStore((s) => s.saveEntry);
 
   useEffect(() => {
     void init();
   }, [init]);
 
   const timeOfDay = getTimeOfDay(new Date().getHours());
-
-  const handleSave = async () => {
-    if (!entry.trim()) return;
-    try {
-      await saveEntry(entry.trim(), selectedMood, todayPrompt?.id ?? null);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setEntry("");
-      setSelectedMood(null);
-      setShowInput(false);
-    } catch {
-      // Error is handled by the store
-    }
-  };
 
   const formatEntryDate = (date: Date): string => {
     const now = new Date();
@@ -139,78 +120,15 @@ export default function GratitudeScreen() {
           {todayPrompt?.text ?? "¿Qué te hace sentir agradecido/a hoy?"}
         </Text>
 
-        {!showInput ? (
-          <Pressable
-            onPress={() => setShowInput(true)}
-            style={[styles.respondButton, { backgroundColor: theme.primary }]}
-          >
-            <Ionicons name="create-outline" size={18} color={theme.primaryText} />
-            <Text style={[styles.respondText, { color: theme.primaryText }]}>
-              Responder
-            </Text>
-          </Pressable>
-        ) : (
-          <View style={styles.inputArea}>
-            {/* Mood selector */}
-            <Text style={[styles.moodLabel, { color: theme.textSecondary }]}>
-              ¿Cómo te sientes?
-            </Text>
-            <MoodSelector selected={selectedMood} onSelect={(level) => setSelectedMood(level as MoodLevel)} />
-
-            {/* Text input */}
-            <TextInput
-              style={[
-                styles.textInput,
-                {
-                  color: theme.text,
-                  backgroundColor: theme.surfaceVariant,
-                  borderColor: theme.border,
-                },
-              ]}
-              placeholder="Escribe tu gratitud..."
-              placeholderTextColor={theme.textTertiary}
-              multiline
-              value={entry}
-              onChangeText={setEntry}
-              autoFocus
-            />
-
-            {/* Voice option + Save */}
-            <View style={styles.inputActions}>
-              <Pressable style={styles.voiceButton}>
-                <Ionicons name="mic-outline" size={22} color={theme.textSecondary} />
-                <Text style={[styles.voiceText, { color: theme.textSecondary }]}>
-                  Voz
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => void handleSave()}
-                disabled={isSaving}
-                style={[
-                  styles.saveButton,
-                  {
-                    backgroundColor: entry.trim() ? theme.primary : theme.surfaceVariant,
-                  },
-                ]}
-              >
-                {isSaving ? (
-                  <ActivityIndicator size="small" color={theme.primaryText} />
-                ) : (
-                  <Text
-                    style={[
-                      styles.saveText,
-                      {
-                        color: entry.trim() ? theme.primaryText : theme.textTertiary,
-                      },
-                    ]}
-                  >
-                    Guardar
-                  </Text>
-                )}
-              </Pressable>
-            </View>
-          </View>
-        )}
+        <Pressable
+          onPress={() => router.push("/gratitude/create")}
+          style={[styles.respondButton, { backgroundColor: theme.primary }]}
+        >
+          <Ionicons name="create-outline" size={18} color={theme.primaryText} />
+          <Text style={[styles.respondText, { color: theme.primaryText }]}>
+            Responder
+          </Text>
+        </Pressable>
       </Card>
 
       {/* Recent entries */}
@@ -224,19 +142,24 @@ export default function GratitudeScreen() {
         </Card>
       ) : (
         recentEntries.slice(0, 10).map((e) => (
-          <Card key={e.id} style={styles.entryCard}>
-            <View style={styles.entryHeader}>
-              <Text style={styles.entryMood}>
-                {e.mood === 5 ? "😊" : e.mood === 4 ? "🙂" : e.mood === 3 ? "😐" : e.mood === 2 ? "😔" : e.mood === 1 ? "😢" : "📝"}
+          <Pressable
+            key={e.id}
+            onPress={() => router.push(`/gratitude/${e.id}`)}
+          >
+            <Card style={styles.entryCard}>
+              <View style={styles.entryHeader}>
+                <Text style={styles.entryMood}>
+                  {e.mood === 5 ? "😊" : e.mood === 4 ? "🙂" : e.mood === 3 ? "😐" : e.mood === 2 ? "😔" : e.mood === 1 ? "😢" : "📝"}
+                </Text>
+                <Text style={[styles.entryDate, { color: theme.textTertiary }]}>
+                  {formatEntryDate(e.createdAt)}
+                </Text>
+              </View>
+              <Text style={[styles.entryContent, { color: theme.text }]}>
+                {e.content}
               </Text>
-              <Text style={[styles.entryDate, { color: theme.textTertiary }]}>
-                {formatEntryDate(e.createdAt)}
-              </Text>
-            </View>
-            <Text style={[styles.entryContent, { color: theme.text }]}>
-              {e.content}
-            </Text>
-          </Card>
+            </Card>
+          </Pressable>
         ))
       )}
     </ScreenContainer>
@@ -329,45 +252,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   respondText: {
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  inputArea: {
-    gap: 16,
-  },
-  moodLabel: {
-    fontSize: 14,
-    fontWeight: "500",
-  },
-  textInput: {
-    minHeight: 100,
-    borderRadius: 12,
-    padding: 14,
-    fontSize: 16,
-    lineHeight: 22,
-    textAlignVertical: "top",
-    borderWidth: 1,
-  },
-  inputActions: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  voiceButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    padding: 8,
-  },
-  voiceText: {
-    fontSize: 14,
-  },
-  saveButton: {
-    paddingHorizontal: 24,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  saveText: {
     fontSize: 15,
     fontWeight: "600",
   },
