@@ -3,8 +3,15 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { useColorScheme } from "react-native";
+import { LogBox, useColorScheme } from "react-native";
 import "react-native-reanimated";
+
+// Suppress known dev-only warnings (these don't affect production)
+LogBox.ignoreLogs([
+  "expo-notifications",
+  "Sending `onAnimatedValueUpdate`",
+  "Non-serializable values were found in the navigation state",
+]);
 
 import { DatabaseProvider } from "../shared/providers/DatabaseProvider";
 import { NotificationProvider } from "../shared/providers/NotificationProvider";

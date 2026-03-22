@@ -5,33 +5,34 @@ import * as Notifications from "expo-notifications";
 import { notificationService } from "../services/notificationService";
 
 // ── Foreground notification handler ────────────────
-// Show alerts for all channels except alarm (alarm uses full-screen intent).
+try {
+  Notifications.setNotificationHandler({
+    handleNotification: async (notification) => {
+      const data = notification.request.content.data as
+        | Record<string, unknown>
+        | undefined;
+      const tag = data?.tag;
 
-Notifications.setNotificationHandler({
-  handleNotification: async (notification) => {
-    const data = notification.request.content.data as
-      | Record<string, unknown>
-      | undefined;
-    const tag = data?.tag;
+      if (tag === "alarm") {
+        return {
+          shouldShowBanner: false,
+          shouldShowList: false,
+          shouldPlaySound: false,
+          shouldSetBadge: false,
+        };
+      }
 
-    // Alarm notifications handled by native full-screen intent
-    if (tag === "alarm") {
       return {
-        shouldShowBanner: false,
-        shouldShowList: false,
-        shouldPlaySound: false,
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
         shouldSetBadge: false,
       };
-    }
-
-    return {
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    };
-  },
-});
+    },
+  });
+} catch {
+  // Notifications not available in this environment
+}
 
 // ── Provider component ─────────────────────────────
 
@@ -40,13 +41,15 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const responseSubscription = useRef<Notifications.EventSubscription | null>(null);
 
   useEffect(() => {
-    // Setup Android notification channels
-    notificationService.setupChannels();
+    try {
+      notificationService.setupChannels();
 
-    // Setup response handler for notification taps
-    responseSubscription.current = notificationService.setupResponseHandler({
-      push: (href: string) => router.push(href as never),
-    });
+      responseSubscription.current = notificationService.setupResponseHandler({
+        push: (href: string) => router.push(href as never),
+      });
+    } catch {
+      // Notifications not configured — skip silently in development
+    }
 
     return () => {
       if (responseSubscription.current) {
