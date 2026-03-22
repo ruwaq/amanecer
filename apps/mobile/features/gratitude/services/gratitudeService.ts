@@ -60,6 +60,8 @@ export async function createEntry(
   content: string,
   mood: MoodLevel | null,
   promptId: string | null,
+  photoUris: string[] = [],
+  voiceNoteUri: string | null = null,
 ) {
   const now = new Date();
   const id = ulid();
@@ -70,8 +72,8 @@ export async function createEntry(
     content,
     mood,
     promptId,
-    photoUris: "[]",
-    voiceNoteUri: null,
+    photoUris: JSON.stringify(photoUris),
+    voiceNoteUri,
     tags: "[]",
     isEncrypted: false,
     createdAt: now,

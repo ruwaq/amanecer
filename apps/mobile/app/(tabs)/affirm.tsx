@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { SlideInRight } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
@@ -13,6 +13,11 @@ import {
   shareAffirmation,
   copyAffirmation,
 } from "../../features/affirmations/services/shareService";
+import {
+  getSurfaceSettings,
+  syncAffirmationToSurfaces,
+  type SurfaceSettings,
+} from "../../features/affirmations/services/displayService";
 import { Card } from "../../shared/components/Card";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
 import { ScreenHeader } from "../../shared/components/ScreenHeader";
@@ -31,16 +36,37 @@ export default function AffirmScreen() {
   const toggleFavorite = useAffirmationStore((s) => s.toggleFavorite);
   const recordView = useAffirmationStore((s) => s.recordView);
 
+  const [surfaceSettings, setSurfaceSettings] = useState<SurfaceSettings>(getSurfaceSettings);
+
   useEffect(() => {
     void init();
   }, [init]);
 
-  // Record view when affirmation is displayed
+  // Record view when affirmation is displayed + sync to surfaces
   useEffect(() => {
     if (todayAffirmation) {
       void recordView("in_app");
+      // Find category for color
+      const cat = categories.find((c) => c.id === todayAffirmation.categoryId);
+      syncAffirmationToSurfaces(
+        todayAffirmation.text,
+        cat?.name ?? "Afirmacion",
+        cat?.color ?? "#F59E0B",
+      );
     }
-  }, [todayAffirmation?.id, recordView]);
+  }, [todayAffirmation?.id, recordView, categories]);
+
+  // Refresh surface settings when screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      setSurfaceSettings(getSurfaceSettings());
+    }, []),
+  );
+
+  const handleDisplaySettings = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push("/affirmation/display-settings");
+  };
 
   const handleNext = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -214,57 +240,61 @@ export default function AffirmScreen() {
       )}
 
       {/* Delivery surfaces */}
-      <SectionTitle title="Dónde ver tu afirmación" />
+      <SectionTitle title="Donde ver tu afirmacion" />
 
       <View style={styles.surfacesGrid}>
-        {[
-          { icon: "phone-portrait-outline" as const, label: "Wallpaper", active: true, onPress: handleWallpaper },
-          { icon: "notifications-outline" as const, label: "Notificacion", active: true, onPress: undefined },
-          { icon: "alarm-outline" as const, label: "Alarma", active: true, onPress: undefined },
-          { icon: "grid-outline" as const, label: "Widget", active: false, onPress: undefined },
-          { icon: "eye-outline" as const, label: "AOD", active: false, onPress: undefined },
-          { icon: "lock-closed-outline" as const, label: "Lock screen", active: false, onPress: undefined },
-        ].map((surface) => (
-          <Pressable
-            key={surface.label}
-            onPress={surface.onPress}
-            disabled={!surface.onPress}
-            accessibilityRole="button"
-            accessibilityLabel={surface.label}
-          >
-          <Card
-            variant={surface.active ? "default" : "outlined"}
-            style={[
-              styles.surfaceCard,
-              surface.active && { backgroundColor: withOpacity(theme.primary, 0.06) },
-            ]}
-          >
-            <Ionicons
-              name={surface.icon}
-              size={24}
-              color={surface.active ? theme.primary : theme.textTertiary}
-            />
-            <Text
-              style={[
-                styles.surfaceLabel,
-                {
-                  color: surface.active ? theme.text : theme.textTertiary,
-                },
-              ]}
+        {([
+          { icon: "phone-portrait-outline" as const, label: "Wallpaper", key: "wallpaper" as const, onPress: handleWallpaper },
+          { icon: "notifications-outline" as const, label: "Notificacion", key: "notification" as const, onPress: handleDisplaySettings },
+          { icon: "alarm-outline" as const, label: "Alarma", key: "alarm" as const, onPress: handleDisplaySettings },
+          { icon: "grid-outline" as const, label: "Widget", key: "widget" as const, onPress: handleDisplaySettings },
+          { icon: "eye-outline" as const, label: "AOD", key: "aod" as const, onPress: handleDisplaySettings },
+          { icon: "lock-closed-outline" as const, label: "Lock screen", key: "lockScreen" as const, onPress: handleDisplaySettings },
+        ] as const).map((surface) => {
+          const isEnabled = surfaceSettings[surface.key];
+          return (
+            <Pressable
+              key={surface.label}
+              onPress={surface.onPress}
+              accessibilityRole="button"
+              accessibilityLabel={surface.label}
             >
-              {surface.label}
-            </Text>
-            {surface.active && (
-              <View style={[styles.activeDot, { backgroundColor: theme.primary }]} />
-            )}
-            {!surface.active && (
-              <Text style={[styles.comingSoon, { color: theme.textTertiary }]}>
-                Pronto
-              </Text>
-            )}
-          </Card>
-          </Pressable>
-        ))}
+              <Card
+                variant="default"
+                style={[
+                  styles.surfaceCard,
+                  isEnabled && { backgroundColor: withOpacity(theme.primary, 0.06) },
+                ]}
+              >
+                <Ionicons
+                  name={surface.icon}
+                  size={24}
+                  color={isEnabled ? theme.primary : theme.textTertiary}
+                />
+                <Text
+                  style={[
+                    styles.surfaceLabel,
+                    {
+                      color: isEnabled ? theme.text : theme.textTertiary,
+                    },
+                  ]}
+                >
+                  {surface.label}
+                </Text>
+                <View
+                  style={[
+                    styles.activeDot,
+                    {
+                      backgroundColor: isEnabled
+                        ? theme.primary
+                        : withOpacity(theme.textTertiary, 0.3),
+                    },
+                  ]}
+                />
+              </Card>
+            </Pressable>
+          );
+        })}
       </View>
 
       {/* Categories from store */}
@@ -388,9 +418,6 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-  },
-  comingSoon: {
-    fontSize: 10,
   },
   categoriesRow: {
     flexDirection: "row",

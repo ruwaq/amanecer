@@ -142,6 +142,8 @@ describe("useGratitudeStore", () => {
         "Grateful for sun",
         5,
         "prompt-1",
+        undefined,
+        undefined,
       );
     });
 

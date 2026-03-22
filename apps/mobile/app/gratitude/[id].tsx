@@ -1,10 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { MoodLevel } from "@amanecer/shared-types";
 import { withOpacity } from "@amanecer/shared-utils";
 
+import { VoicePlayer } from "../../features/gratitude/components/VoicePlayer";
 import { useGratitudeStore } from "../../features/gratitude/stores/gratitudeStore";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
 import { ScreenHeader } from "../../shared/components/ScreenHeader";
@@ -37,6 +39,7 @@ export default function ViewGratitudeEntryScreen() {
   const theme = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const [previewUri, setPreviewUri] = useState<string | null>(null);
 
   const recentEntries = useGratitudeStore((s) => s.recentEntries);
   const todayPrompt = useGratitudeStore((s) => s.todayPrompt);
@@ -150,6 +153,32 @@ export default function ViewGratitudeEntryScreen() {
         </Text>
       </Card>
 
+      {/* Photos */}
+      {entry.photoUris.length > 0 ? (
+        <View style={styles.photosSection}>
+          <View style={styles.photosGrid}>
+            {entry.photoUris.map((uri, index) => (
+              <Pressable
+                key={uri}
+                onPress={() => setPreviewUri(uri)}
+                accessibilityRole="button"
+                accessibilityLabel={`Ver foto ${index + 1}`}
+              >
+                <Image
+                  source={{ uri }}
+                  style={[styles.photoThumbnail, { borderColor: theme.border }]}
+                />
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      {/* Voice note */}
+      {entry.voiceNoteUri ? (
+        <VoicePlayer uri={entry.voiceNoteUri} />
+      ) : null}
+
       {/* Tags */}
       {tags.length > 0 ? (
         <View style={styles.tagsRow}>
@@ -184,6 +213,34 @@ export default function ViewGratitudeEntryScreen() {
           Volver
         </Text>
       </Pressable>
+
+      {/* Full screen photo preview */}
+      <Modal
+        visible={previewUri !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPreviewUri(null)}
+      >
+        <View style={[styles.modalOverlay, { backgroundColor: theme.overlay }]}>
+          <Pressable
+            onPress={() => setPreviewUri(null)}
+            style={styles.modalCloseArea}
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar vista previa"
+          >
+            <View style={styles.modalCloseButton}>
+              <Ionicons name="close" size={28} color="#FFFFFF" />
+            </View>
+          </Pressable>
+          {previewUri && (
+            <Image
+              source={{ uri: previewUri }}
+              style={styles.fullImage}
+              resizeMode="contain"
+            />
+          )}
+        </View>
+      </Modal>
     </ScreenContainer>
   );
 }
@@ -274,6 +331,38 @@ const styles = StyleSheet.create({
   tagText: {
     fontSize: 13,
     fontWeight: "500",
+  },
+  photosSection: {
+    marginBottom: 16,
+  },
+  photosGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  photoThumbnail: {
+    width: 90,
+    height: 90,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  modalCloseArea: {
+    position: "absolute",
+    top: 50,
+    right: 20,
+    zIndex: 10,
+  },
+  modalCloseButton: {
+    padding: 8,
+  },
+  fullImage: {
+    width: "90%",
+    height: "80%",
   },
   footerButton: {
     flexDirection: "row",

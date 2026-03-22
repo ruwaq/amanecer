@@ -40,7 +40,7 @@ export default function QuickGratitudeScreen() {
   const handleSave = async () => {
     if (!entry.trim()) return;
     try {
-      await saveEntry(entry.trim(), selectedMood, todayPrompt?.id ?? null);
+      await saveEntry(entry.trim(), selectedMood, todayPrompt?.id ?? null, null);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSaved(true);
       setTimeout(() => router.back(), 1200);

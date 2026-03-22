@@ -30,6 +30,8 @@ type GratitudeState = {
     content: string,
     mood: MoodLevel | null,
     promptId: string | null,
+    voiceNoteUri?: string | null,
+    photoUris?: string[],
   ) => Promise<void>;
   refreshEntries: () => Promise<void>;
   refreshStreak: () => Promise<void>;
@@ -99,10 +101,10 @@ export const useGratitudeStore = create<GratitudeState>()(
         }
       },
 
-      saveEntry: async (content, mood, promptId) => {
+      saveEntry: async (content, mood, promptId, voiceNoteUri, photoUris) => {
         set({ isSaving: true, error: null });
         try {
-          await gratitudeService.createEntry(content, mood, promptId);
+          await gratitudeService.createEntry(content, mood, promptId, photoUris, voiceNoteUri);
           const updatedStreak = await gratitudeService.updateStreak();
 
           // Refresh entries from DB

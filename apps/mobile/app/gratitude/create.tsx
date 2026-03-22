@@ -18,6 +18,8 @@ import type { MoodLevel } from "@amanecer/shared-types";
 import { colors } from "@amanecer/ui";
 import { getPromptCategory, withOpacity } from "@amanecer/shared-utils";
 
+import { PhotoPicker } from "../../features/gratitude/components/PhotoPicker";
+import { VoiceRecorder } from "../../features/gratitude/components/VoiceRecorder";
 import { useGratitudeStore } from "../../features/gratitude/stores/gratitudeStore";
 import { MoodSelector } from "../../shared/components/MoodSelector";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
@@ -42,6 +44,8 @@ export default function CreateGratitudeScreen() {
   const [content, setContent] = useState("");
   const [selectedMood, setSelectedMood] = useState<MoodLevel | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [voiceNoteUri, setVoiceNoteUri] = useState<string | null>(null);
+  const [photoUris, setPhotoUris] = useState<string[]>([]);
 
   const todayPrompt = useGratitudeStore((s) => s.todayPrompt);
   const isLoading = useGratitudeStore((s) => s.isLoading);
@@ -83,7 +87,7 @@ export default function CreateGratitudeScreen() {
   const handleSave = async () => {
     if (!content.trim() || isSaving) return;
     try {
-      await saveEntry(content.trim(), selectedMood, todayPrompt?.id ?? null);
+      await saveEntry(content.trim(), selectedMood, todayPrompt?.id ?? null, voiceNoteUri, photoUris);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
     } catch {
@@ -235,78 +239,20 @@ export default function CreateGratitudeScreen() {
             </Text>
           </View>
 
-          {/* Voice note section (UI placeholder) */}
+          {/* Voice note section */}
           <View style={styles.section}>
-            <View
-              style={[
-                styles.placeholderRow,
-                { backgroundColor: withOpacity(theme.surfaceVariant, 0.5) },
-              ]}
-            >
-              <Ionicons
-                name="mic-outline"
-                size={22}
-                color={theme.textTertiary}
-              />
-              <View style={styles.placeholderTextGroup}>
-                <Text
-                  style={[
-                    styles.placeholderLabel,
-                    { color: theme.textTertiary },
-                  ]}
-                >
-                  O graba tu gratitud
-                </Text>
-                <Text
-                  style={[
-                    styles.comingSoonBadge,
-                    {
-                      color: theme.textTertiary,
-                      backgroundColor: withOpacity(theme.textTertiary, 0.12),
-                    },
-                  ]}
-                >
-                  Próximamente
-                </Text>
-              </View>
-            </View>
+            <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>
+              O graba tu gratitud
+            </Text>
+            <VoiceRecorder onRecorded={setVoiceNoteUri} />
           </View>
 
-          {/* Photo section (UI placeholder) */}
+          {/* Photo section */}
           <View style={styles.section}>
-            <View
-              style={[
-                styles.placeholderRow,
-                { backgroundColor: withOpacity(theme.surfaceVariant, 0.5) },
-              ]}
-            >
-              <Ionicons
-                name="camera-outline"
-                size={22}
-                color={theme.textTertiary}
-              />
-              <View style={styles.placeholderTextGroup}>
-                <Text
-                  style={[
-                    styles.placeholderLabel,
-                    { color: theme.textTertiary },
-                  ]}
-                >
-                  Agrega una foto
-                </Text>
-                <Text
-                  style={[
-                    styles.comingSoonBadge,
-                    {
-                      color: theme.textTertiary,
-                      backgroundColor: withOpacity(theme.textTertiary, 0.12),
-                    },
-                  ]}
-                >
-                  Próximamente
-                </Text>
-              </View>
-            </View>
+            <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>
+              Agrega una foto
+            </Text>
+            <PhotoPicker photoUris={photoUris} onPhotosChange={setPhotoUris} />
           </View>
 
           {/* Tags section */}
@@ -490,30 +436,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: "right",
     marginTop: 6,
-  },
-  placeholderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderRadius: 12,
-  },
-  placeholderTextGroup: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  placeholderLabel: {
-    fontSize: 14,
-  },
-  comingSoonBadge: {
-    fontSize: 11,
-    fontWeight: "600",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-    overflow: "hidden",
   },
   tagsRow: {
     flexDirection: "row",

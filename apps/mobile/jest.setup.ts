@@ -82,6 +82,61 @@ jest.mock("expo-sensors", () => ({
   },
 }));
 
+// Mock expo-av
+jest.mock("expo-av", () => ({
+  Audio: {
+    requestPermissionsAsync: jest.fn().mockResolvedValue({ granted: true }),
+    setAudioModeAsync: jest.fn().mockResolvedValue(undefined),
+    Recording: jest.fn().mockImplementation(() => ({
+      prepareToRecordAsync: jest.fn().mockResolvedValue(undefined),
+      startAsync: jest.fn().mockResolvedValue(undefined),
+      stopAndUnloadAsync: jest.fn().mockResolvedValue(undefined),
+      pauseAsync: jest.fn().mockResolvedValue(undefined),
+      getStatusAsync: jest
+        .fn()
+        .mockResolvedValue({ isRecording: false, canRecord: false }),
+      getURI: jest.fn().mockReturnValue("file:///mock/recording.m4a"),
+    })),
+    RecordingOptionsPresets: {
+      HIGH_QUALITY: {},
+    },
+    Sound: {
+      createAsync: jest.fn().mockResolvedValue({
+        sound: {
+          unloadAsync: jest.fn().mockResolvedValue(undefined),
+          stopAsync: jest.fn().mockResolvedValue(undefined),
+          playAsync: jest.fn().mockResolvedValue(undefined),
+        },
+        status: { isLoaded: true, durationMillis: 5000 },
+      }),
+    },
+  },
+}));
+
+// Mock expo-file-system
+jest.mock("expo-file-system", () => ({
+  cacheDirectory: "file:///mock/cache/",
+  moveAsync: jest.fn().mockResolvedValue(undefined),
+  deleteAsync: jest.fn().mockResolvedValue(undefined),
+  Paths: {
+    cache: { uri: "file:///mock/cache/" },
+  },
+  File: jest.fn().mockImplementation(() => ({
+    uri: "file:///mock/cache/recording.m4a",
+    move: jest.fn(),
+    delete: jest.fn(),
+  })),
+}));
+
+// Mock expo-image-picker
+jest.mock("expo-image-picker", () => ({
+  launchCameraAsync: jest.fn().mockResolvedValue({ canceled: true, assets: [] }),
+  launchImageLibraryAsync: jest.fn().mockResolvedValue({ canceled: true, assets: [] }),
+  requestCameraPermissionsAsync: jest.fn().mockResolvedValue({ status: "granted" }),
+  requestMediaLibraryPermissionsAsync: jest.fn().mockResolvedValue({ status: "granted" }),
+  MediaTypeOptions: { Images: "Images", Videos: "Videos", All: "All" },
+}));
+
 // Mock @amanecer/db/client
 jest.mock("@amanecer/db/client", () => {
   const chainable = () => {
