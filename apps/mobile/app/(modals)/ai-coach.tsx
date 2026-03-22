@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,52 +17,46 @@ import * as Haptics from "expo-haptics";
 
 import { withOpacity } from "@amanecer/shared-utils";
 
+import { useCoachStore } from "../../features/ai-coach/stores/coachStore";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 
-type Message = {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-};
-
-const WELCOME_MESSAGE: Message = {
-  id: "welcome",
-  role: "assistant",
-  content:
-    "Hola! Soy tu coach de bienestar. Puedo ayudarte con tu sueno, habitos de gratitud, o simplemente escucharte. Que tienes en mente?",
-};
+// Default user ID until auth is implemented
+const DEFAULT_USER_ID = "local-user";
 
 export default function AiCoachScreen() {
   const theme = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
+  const scrollRef = useRef<ScrollView>(null);
   const [input, setInput] = useState("");
 
-  const handleSend = () => {
-    if (!input.trim()) return;
+  const messages = useCoachStore((s) => s.messages);
+  const isLoading = useCoachStore((s) => s.isLoading);
+  const isSending = useCoachStore((s) => s.isSending);
+  const error = useCoachStore((s) => s.error);
+  const init = useCoachStore((s) => s.init);
+  const sendMessage = useCoachStore((s) => s.sendMessage);
+
+  useEffect(() => {
+    void init(DEFAULT_USER_ID);
+  }, [init]);
+
+  // Scroll to bottom when messages change
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [messages.length]);
+
+  const handleSend = useCallback(() => {
+    if (!input.trim() || isSending) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      role: "user",
-      content: input.trim(),
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
+    const text = input.trim();
     setInput("");
-
-    // Placeholder assistant response (will be replaced by AI integration)
-    setTimeout(() => {
-      const assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: "assistant",
-        content:
-          "Gracias por compartir. La integracion con IA esta en camino. Pronto podre darte respuestas personalizadas basadas en tus datos de sueno y gratitud.",
-      };
-      setMessages((prev) => [...prev, assistantMessage]);
-    }, 800);
-  };
+    void sendMessage(DEFAULT_USER_ID, text);
+  }, [input, isSending, sendMessage]);
 
   return (
     <KeyboardAvoidingView
@@ -70,7 +65,12 @@ export default function AiCoachScreen() {
       keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0}
     >
       {/* Header */}
-      <View style={[styles.header, { borderBottomColor: theme.border, paddingTop: insets.top + 14 }]}>
+      <View
+        style={[
+          styles.header,
+          { borderBottomColor: theme.border, paddingTop: insets.top + 14 },
+        ]}
+      >
         <Pressable
           onPress={() => router.back()}
           style={styles.closeButton}
@@ -89,40 +89,68 @@ export default function AiCoachScreen() {
       </View>
 
       {/* Messages */}
-      <ScrollView
-        style={styles.messages}
-        contentContainerStyle={styles.messagesContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {messages.map((msg) => {
-          const isUser = msg.role === "user";
-          return (
-            <View
-              key={msg.id}
-              style={[
-                styles.messageBubble,
-                isUser ? styles.userBubble : styles.assistantBubble,
-                {
-                  backgroundColor: isUser
-                    ? theme.primary
-                    : theme.surfaceVariant,
-                },
-              ]}
-            >
-              <Text
+      {isLoading ? (
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={theme.primary} />
+          <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
+            Cargando conversacion...
+          </Text>
+        </View>
+      ) : error ? (
+        <View style={styles.centered}>
+          <Ionicons name="alert-circle-outline" size={40} color={theme.textTertiary} />
+          <Text style={[styles.errorText, { color: theme.textSecondary }]}>
+            {error}
+          </Text>
+        </View>
+      ) : (
+        <ScrollView
+          ref={scrollRef}
+          style={styles.messages}
+          contentContainerStyle={styles.messagesContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {messages.map((msg) => {
+            const isUser = msg.role === "user";
+            return (
+              <View
+                key={msg.id}
                 style={[
-                  styles.messageText,
+                  styles.messageBubble,
+                  isUser ? styles.userBubble : styles.assistantBubble,
                   {
-                    color: isUser ? theme.primaryText : theme.text,
+                    backgroundColor: isUser
+                      ? theme.primary
+                      : theme.surfaceVariant,
                   },
                 ]}
               >
-                {msg.content}
-              </Text>
+                <Text
+                  style={[
+                    styles.messageText,
+                    {
+                      color: isUser ? theme.primaryText : theme.text,
+                    },
+                  ]}
+                >
+                  {msg.content}
+                </Text>
+              </View>
+            );
+          })}
+          {isSending && (
+            <View
+              style={[
+                styles.messageBubble,
+                styles.assistantBubble,
+                { backgroundColor: theme.surfaceVariant },
+              ]}
+            >
+              <ActivityIndicator size="small" color={theme.textSecondary} />
             </View>
-          );
-        })}
-      </ScrollView>
+          )}
+        </ScrollView>
+      )}
 
       {/* Input */}
       <View
@@ -147,29 +175,36 @@ export default function AiCoachScreen() {
           placeholderTextColor={theme.textTertiary}
           value={input}
           onChangeText={setInput}
+          onSubmitEditing={handleSend}
           multiline
           maxLength={500}
+          editable={!isLoading}
           accessibilityLabel="Escribe tu mensaje al coach"
         />
         <Pressable
           onPress={handleSend}
-          disabled={!input.trim()}
+          disabled={!input.trim() || isSending}
           accessibilityRole="button"
           accessibilityLabel="Enviar mensaje"
-          accessibilityState={{ disabled: !input.trim() }}
+          accessibilityState={{ disabled: !input.trim() || isSending }}
           style={[
             styles.sendButton,
             {
-              backgroundColor: input.trim()
-                ? theme.primary
-                : withOpacity(theme.primary, 0.3),
+              backgroundColor:
+                input.trim() && !isSending
+                  ? theme.primary
+                  : withOpacity(theme.primary, 0.3),
             },
           ]}
         >
           <Ionicons
             name="arrow-up"
             size={20}
-            color={input.trim() ? theme.primaryText : theme.textTertiary}
+            color={
+              input.trim() && !isSending
+                ? theme.primaryText
+                : theme.textTertiary
+            }
           />
         </Pressable>
       </View>
@@ -206,6 +241,21 @@ const styles = StyleSheet.create({
   },
   headerSpacer: {
     width: 44,
+  },
+  centered: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    paddingHorizontal: 32,
+  },
+  loadingText: {
+    fontSize: 14,
+    marginTop: 8,
+  },
+  errorText: {
+    fontSize: 14,
+    textAlign: "center",
   },
   messages: {
     flex: 1,

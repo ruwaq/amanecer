@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { SlideInRight } from "react-native-reanimated";
@@ -8,6 +9,10 @@ import { colors } from "@amanecer/ui";
 import { withOpacity } from "@amanecer/shared-utils";
 
 import { useAffirmationStore } from "../../features/affirmations/stores/affirmationStore";
+import {
+  shareAffirmation,
+  copyAffirmation,
+} from "../../features/affirmations/services/shareService";
 import { Card } from "../../shared/components/Card";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
 import { ScreenHeader } from "../../shared/components/ScreenHeader";
@@ -16,6 +21,7 @@ import { useTheme } from "../../shared/theme/ThemeProvider";
 
 export default function AffirmScreen() {
   const theme = useTheme();
+  const router = useRouter();
   const todayAffirmation = useAffirmationStore((s) => s.todayAffirmation);
   const categories = useAffirmationStore((s) => s.categories);
   const isLoading = useAffirmationStore((s) => s.isLoading);
@@ -45,6 +51,34 @@ export default function AffirmScreen() {
     if (!todayAffirmation) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     void toggleFavorite(todayAffirmation.id);
+  };
+
+  const handleShare = () => {
+    if (!todayAffirmation) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void shareAffirmation(
+      todayAffirmation.text,
+      currentCategory?.name ?? "Afirmacion",
+    );
+  };
+
+  const handleCopy = () => {
+    if (!todayAffirmation) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void copyAffirmation(todayAffirmation.text);
+  };
+
+  const handleWallpaper = () => {
+    if (!todayAffirmation) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push({
+      pathname: "/affirmation/wallpaper-preview",
+      params: {
+        text: todayAffirmation.text,
+        category: currentCategory?.name ?? "Afirmacion",
+        categoryColor: categoryColor,
+      },
+    });
   };
 
   if (isLoading) {
@@ -130,9 +164,10 @@ export default function AffirmScreen() {
                   />
                 </Pressable>
                 <Pressable
+                  onPress={handleShare}
                   style={styles.actionButton}
                   accessibilityRole="button"
-                  accessibilityLabel="Compartir afirmación"
+                  accessibilityLabel="Compartir afirmacion"
                 >
                   <Ionicons
                     name="share-outline"
@@ -141,9 +176,10 @@ export default function AffirmScreen() {
                   />
                 </Pressable>
                 <Pressable
+                  onPress={handleCopy}
                   style={styles.actionButton}
                   accessibilityRole="button"
-                  accessibilityLabel="Copiar afirmación"
+                  accessibilityLabel="Copiar afirmacion"
                 >
                   <Ionicons
                     name="copy-outline"
@@ -182,15 +218,21 @@ export default function AffirmScreen() {
 
       <View style={styles.surfacesGrid}>
         {[
-          { icon: "phone-portrait-outline" as const, label: "Wallpaper", active: true },
-          { icon: "notifications-outline" as const, label: "Notificación", active: true },
-          { icon: "alarm-outline" as const, label: "Alarma", active: true },
-          { icon: "grid-outline" as const, label: "Widget", active: false },
-          { icon: "eye-outline" as const, label: "AOD", active: false },
-          { icon: "lock-closed-outline" as const, label: "Lock screen", active: false },
+          { icon: "phone-portrait-outline" as const, label: "Wallpaper", active: true, onPress: handleWallpaper },
+          { icon: "notifications-outline" as const, label: "Notificacion", active: true, onPress: undefined },
+          { icon: "alarm-outline" as const, label: "Alarma", active: true, onPress: undefined },
+          { icon: "grid-outline" as const, label: "Widget", active: false, onPress: undefined },
+          { icon: "eye-outline" as const, label: "AOD", active: false, onPress: undefined },
+          { icon: "lock-closed-outline" as const, label: "Lock screen", active: false, onPress: undefined },
         ].map((surface) => (
-          <Card
+          <Pressable
             key={surface.label}
+            onPress={surface.onPress}
+            disabled={!surface.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={surface.label}
+          >
+          <Card
             variant={surface.active ? "default" : "outlined"}
             style={[
               styles.surfaceCard,
@@ -221,6 +263,7 @@ export default function AffirmScreen() {
               </Text>
             )}
           </Card>
+          </Pressable>
         ))}
       </View>
 

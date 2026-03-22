@@ -1,10 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 
 import { withOpacity } from "@amanecer/shared-utils";
 
+import {
+  getStats,
+  type ProfileStats,
+} from "../../features/profile/services/statsService";
 import { Card } from "../../shared/components/Card";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
 import { ScreenHeader } from "../../shared/components/ScreenHeader";
@@ -79,9 +83,33 @@ export default function ProfileScreen() {
 
   const [notifications, setNotifications] = useState(true);
   const [aiCoach, setAiCoach] = useState(true);
+  const [stats, setStats] = useState<ProfileStats | null>(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState<string | null>(null);
 
-  // Placeholder for real stats — will be replaced with aggregate queries
-  const PENDING_STAT = "\u2014";
+  const loadStats = useCallback(async () => {
+    setStatsLoading(true);
+    setStatsError(null);
+    try {
+      const result = await getStats();
+      setStats(result);
+    } catch (err) {
+      setStatsError(
+        err instanceof Error ? err.message : "Error al cargar estadisticas",
+      );
+    } finally {
+      setStatsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadStats();
+  }, [loadStats]);
+
+  const formatStatValue = (value: number | undefined): string => {
+    if (value === undefined) return "0";
+    return String(value);
+  };
 
   return (
     <ScreenContainer>
@@ -89,22 +117,50 @@ export default function ProfileScreen() {
 
       {/* Stats Summary */}
       <View style={styles.statsRow}>
-        {[
-          { value: PENDING_STAT, label: "Noches", icon: "moon" as const },
-          { value: PENDING_STAT, label: "Score prom.", icon: "star" as const },
-          { value: PENDING_STAT, label: "Afirmaciones", icon: "sunny" as const },
-          { value: PENDING_STAT, label: "Gratitudes", icon: "heart" as const },
-        ].map((stat) => (
-          <Card key={stat.label} style={styles.statCard}>
-            <Ionicons name={stat.icon} size={18} color={theme.primary} />
-            <Text style={[styles.statValue, { color: theme.text }]}>
-              {stat.value}
+        {statsLoading ? (
+          <View style={styles.statsLoadingContainer}>
+            <ActivityIndicator size="small" color={theme.primary} />
+          </View>
+        ) : statsError ? (
+          <View style={styles.statsLoadingContainer}>
+            <Text style={[styles.statsErrorText, { color: theme.textTertiary }]}>
+              {statsError}
             </Text>
-            <Text style={[styles.statLabel, { color: theme.textSecondary }]}>
-              {stat.label}
-            </Text>
-          </Card>
-        ))}
+          </View>
+        ) : (
+          [
+            {
+              value: formatStatValue(stats?.totalNights),
+              label: "Noches",
+              icon: "moon" as const,
+            },
+            {
+              value: formatStatValue(stats?.avgSleepScore),
+              label: "Score prom.",
+              icon: "star" as const,
+            },
+            {
+              value: formatStatValue(stats?.totalAffirmationsViewed),
+              label: "Afirmaciones",
+              icon: "sunny" as const,
+            },
+            {
+              value: formatStatValue(stats?.totalGratitudeEntries),
+              label: "Gratitudes",
+              icon: "heart" as const,
+            },
+          ].map((stat) => (
+            <Card key={stat.label} style={styles.statCard}>
+              <Ionicons name={stat.icon} size={18} color={theme.primary} />
+              <Text style={[styles.statValue, { color: theme.text }]}>
+                {stat.value}
+              </Text>
+              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>
+                {stat.label}
+              </Text>
+            </Card>
+          ))
+        )}
       </View>
 
       {/* General Settings */}
@@ -123,7 +179,7 @@ export default function ProfileScreen() {
           }}
         />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
-        <SettingRow icon="language-outline" label="Idioma" value="Español" />
+        <SettingRow icon="language-outline" label="Idioma" value="Espanol" />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
         <SettingRow icon="time-outline" label="Cronotipo" value="Intermedio" />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
@@ -149,14 +205,14 @@ export default function ProfileScreen() {
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
         <SettingRow
           icon="sunny-outline"
-          label="Afirmación matutina"
-          value="15min después"
+          label="Afirmacion matutina"
+          value="15min despues"
         />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
         <SettingRow
           icon="heart-outline"
           label="Gratitud"
-          value="Mar, Jue, Sáb"
+          value="Mar, Jue, Sab"
         />
       </Card>
 
@@ -181,7 +237,7 @@ export default function ProfileScreen() {
       {/* About */}
       <SectionTitle title="Acerca de" />
       <Card style={styles.settingsCard}>
-        <SettingRow icon="information-circle-outline" label="Versión" value="0.1.0" />
+        <SettingRow icon="information-circle-outline" label="Version" value="0.1.0" />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
         <SettingRow icon="document-text-outline" label="Licencias" />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
@@ -189,7 +245,7 @@ export default function ProfileScreen() {
       </Card>
 
       <Text style={[styles.footer, { color: theme.textTertiary }]}>
-        Amanecer v0.1.0 — Hecho con cariño
+        Amanecer v0.1.0 — Hecho con carino
       </Text>
     </ScreenContainer>
   );
@@ -200,6 +256,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 10,
     marginBottom: 24,
+  },
+  statsLoadingContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 24,
+  },
+  statsErrorText: {
+    fontSize: 12,
+    textAlign: "center",
   },
   statCard: {
     flex: 1,
