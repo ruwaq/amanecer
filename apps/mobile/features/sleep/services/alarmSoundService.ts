@@ -63,6 +63,7 @@ type AlarmSoundConfig = {
   loop?: boolean;
   gradualVolume?: boolean;
   gradualVolumeMinutes?: number;
+  maxVolume?: number; // 0.0-1.0, default 1.0. User can cap at 0.5 or 0.7
 };
 
 // ── Public API ───────────────────────────────────────
@@ -102,7 +103,7 @@ async function startAlarmSound(config: AlarmSoundConfig = {}): Promise<void> {
     }
 
     const initialVolume =
-      config.gradualVolume ? 0.05 : 1.0;
+      config.gradualVolume ? 0.05 : (config.maxVolume ?? 1.0);
 
     const { sound } = await Audio.Sound.createAsync(source, {
       isLooping: config.loop !== false,
@@ -114,7 +115,7 @@ async function startAlarmSound(config: AlarmSoundConfig = {}): Promise<void> {
 
     // Start gradual volume ramp if enabled
     if (config.gradualVolume) {
-      startGradualVolume(config.gradualVolumeMinutes ?? 5);
+      startGradualVolume(config.gradualVolumeMinutes ?? 5, config.maxVolume ?? 1.0);
     }
   } catch {
     // Silent failure — alarm vibration is the fallback
@@ -190,9 +191,10 @@ async function stopAlarmSound(): Promise<void> {
 }
 
 /**
- * Gradually ramp volume from 5% to 100% over the given duration.
+ * Gradually ramp volume from 5% to maxVolume over the given duration.
+ * maxVolume is configurable (e.g., 0.5 for 50%, 0.7 for 70%, 1.0 for 100%).
  */
-function startGradualVolume(durationMinutes: number): void {
+function startGradualVolume(durationMinutes: number, maxVolume = 1.0): void {
   if (volumeInterval) {
     clearInterval(volumeInterval);
     volumeInterval = null;
@@ -202,7 +204,7 @@ function startGradualVolume(durationMinutes: number): void {
   const stepMs = 2000; // Update every 2 seconds
   const totalSteps = totalMs / stepMs;
   const startVolume = 0.05;
-  const endVolume = 1.0;
+  const endVolume = Math.max(0.05, Math.min(maxVolume, 1.0));
   const volumeStep = (endVolume - startVolume) / totalSteps;
   let currentVolume = startVolume;
 

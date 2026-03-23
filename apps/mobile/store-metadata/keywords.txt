@@ -1,0 +1,5 @@
+# Spanish ASO Keywords
+alarma inteligente, despertador, afirmaciones positivas, diario de gratitud, seguimiento del sueño, rastreador de sueño, bienestar, mindfulness, meditacion, rutina matutina, habitos saludables, descanso, calidad de sueño, coach de sueño, alarma suave, despertar natural, diario personal, autoestima, motivacion diaria, salud mental, relajacion, fases de sueño, ronquidos, rutina nocturna, cronotipo
+
+# English ASO Keywords
+smart alarm, alarm clock, positive affirmations, gratitude journal, sleep tracker, sleep tracking, wellness, mindfulness, meditation, morning routine, healthy habits, rest, sleep quality, sleep coach, gentle alarm, natural wake, personal journal, self-esteem, daily motivation, mental health, relaxation, sleep phases, snoring, bedtime routine, chronotype, mood tracker, CBT-I, sleep score, AMOLED dark mode

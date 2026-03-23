@@ -10,6 +10,7 @@ import { getTimeOfDay, withOpacity } from "@amanecer/shared-utils";
 
 import { useGratitudeStore } from "../../features/gratitude/stores/gratitudeStore";
 import { Card } from "../../shared/components/Card";
+import { FeatureErrorBoundary } from "../../shared/components/FeatureErrorBoundary";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
 import { ScreenHeader } from "../../shared/components/ScreenHeader";
 import { SectionTitle } from "../../shared/components/SectionTitle";
@@ -18,6 +19,15 @@ import { useTheme } from "../../shared/theme/ThemeProvider";
 const GARDEN_EMOJIS = ["🌱", "🌿", "🌻", "🌳", "🌺"];
 
 export default function GratitudeScreen() {
+  const theme = useTheme();
+  return (
+    <FeatureErrorBoundary feature="gratitude" theme={theme}>
+      <GratitudeScreenContent />
+    </FeatureErrorBoundary>
+  );
+}
+
+function GratitudeScreenContent() {
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation("gratitude");

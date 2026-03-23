@@ -68,6 +68,7 @@ export default function CreateAlarmScreen() {
   const [vibrate, setVibrate] = useState(true);
   const [gradualVolume, setGradualVolume] = useState(true);
   const [gradualVolumeMinutes, setGradualVolumeMinutes] = useState(5);
+  const [maxVolume, setMaxVolume] = useState(100); // percentage 0-100
   const [snoozeDuration, setSnoozeDuration] = useState(9);
   const [maxSnoozes, setMaxSnoozes] = useState(3);
   const [label, setLabel] = useState("");
@@ -550,6 +551,47 @@ export default function CreateAlarmScreen() {
             ))}
           </View>
         )}
+
+        {/* Max volume */}
+        <View style={styles.settingRow}>
+          <Text style={[styles.settingLabel, { color: theme.text }]}>
+            {t("maxVolume")}
+          </Text>
+          <Text style={[styles.settingValue, { color: theme.textSecondary }]}>
+            {maxVolume}%
+          </Text>
+        </View>
+        <View style={styles.optionsRow}>
+          {[30, 50, 70, 85, 100].map((vol) => (
+            <Pressable
+              key={vol}
+              onPress={() => setMaxVolume(vol)}
+              style={[
+                styles.optionChip,
+                {
+                  backgroundColor:
+                    maxVolume === vol
+                      ? theme.primary
+                      : withOpacity(theme.primary, 0.08),
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.optionChipText,
+                  {
+                    color:
+                      maxVolume === vol
+                        ? theme.primaryText
+                        : theme.textSecondary,
+                  },
+                ]}
+              >
+                {vol}%
+              </Text>
+            </Pressable>
+          ))}
+        </View>
       </Card>
 
       {/* Snooze */}
@@ -783,6 +825,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  settingValue: {
+    fontSize: 14,
   },
   settingInfo: {
     flexDirection: "row",

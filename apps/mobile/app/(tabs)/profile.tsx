@@ -15,6 +15,7 @@ import { exportAllData } from "../../features/profile/services/exportService";
 import { deleteAllData } from "../../features/profile/services/deleteService";
 import { SleepPatterns } from "../../features/sleep/components/SleepPatterns";
 import { Card } from "../../shared/components/Card";
+import { FeatureErrorBoundary } from "../../shared/components/FeatureErrorBoundary";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
 import { ScreenHeader } from "../../shared/components/ScreenHeader";
 import { SectionTitle } from "../../shared/components/SectionTitle";
@@ -113,6 +114,15 @@ const GRATITUDE_LABELS: Record<string, string> = {
 };
 
 export default function ProfileScreen() {
+  const theme = useTheme();
+  return (
+    <FeatureErrorBoundary feature="profile" theme={theme}>
+      <ProfileScreenContent />
+    </FeatureErrorBoundary>
+  );
+}
+
+function ProfileScreenContent() {
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation("profile");

@@ -12,12 +12,22 @@ import { useSleepStore } from "../../features/sleep/stores/sleepStore";
 import { alarmSchedulerService } from "../../features/sleep/services/alarmSchedulerService";
 import { Button } from "../../shared/components/Button";
 import { Card } from "../../shared/components/Card";
+import { FeatureErrorBoundary } from "../../shared/components/FeatureErrorBoundary";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
 import { ScreenHeader } from "../../shared/components/ScreenHeader";
 import { SectionTitle } from "../../shared/components/SectionTitle";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 
 export default function SleepScreen() {
+  const theme = useTheme();
+  return (
+    <FeatureErrorBoundary feature="sleep" theme={theme}>
+      <SleepScreenContent />
+    </FeatureErrorBoundary>
+  );
+}
+
+function SleepScreenContent() {
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation("sleep");

@@ -42,6 +42,7 @@ const sleep = {
   soundAndVibration: "Sonido y vibracion",
   vibration: "Vibracion",
   gradualVolume: "Volumen gradual",
+  maxVolume: "Volumen maximo",
   snooze: "Repetir (Snooze)",
   allowSnooze: "Permitir snooze",
   snoozeDuration: "Duracion",
