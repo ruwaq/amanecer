@@ -69,6 +69,9 @@ export default function AlarmDismissScreen() {
   const [shakeCount, setShakeCount] = useState(0);
   const lastShakeTime = useRef(0);
 
+  // Ref to avoid stale closure in shake detection
+  const handleDismissRef = useRef<() => void>(() => {});
+
   // Pulsing animation for the time
   const pulseScale = useSharedValue(1);
   const shakeX = useSharedValue(0);
@@ -123,7 +126,7 @@ export default function AlarmDismissScreen() {
             setShakeCount((prev) => {
               const next = prev + 1;
               if (next >= REQUIRED_SHAKES) {
-                handleDismiss();
+                handleDismissRef.current();
               }
               return next;
             });
@@ -183,6 +186,9 @@ export default function AlarmDismissScreen() {
       router.replace("/(tabs)/sleep" as never);
     }, 1500);
   }, [router, dismissStore, alarmId, alarms]);
+
+  // Keep ref in sync for shake detection closure
+  handleDismissRef.current = handleDismiss;
 
   // Affirmation write submit handler
   const handleAffirmationSubmit = () => {

@@ -1,11 +1,13 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Platform } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../../shared/theme/ThemeProvider";
 
 export default function TabLayout() {
   const theme = useTheme();
+  const { t } = useTranslation("common");
 
   return (
     <Tabs
@@ -28,7 +30,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Inicio",
+          title: t("tabHome"),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? "home" : "home-outline"} size={24} color={color} />
           ),
@@ -37,7 +39,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="sleep"
         options={{
-          title: "Sueño",
+          title: t("tabSleep"),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? "moon" : "moon-outline"} size={24} color={color} />
           ),
@@ -46,7 +48,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="affirm"
         options={{
-          title: "Afirmaciones",
+          title: t("tabAffirm"),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? "sunny" : "sunny-outline"} size={24} color={color} />
           ),
@@ -55,7 +57,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="gratitude"
         options={{
-          title: "Gratitud",
+          title: t("tabGratitude"),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? "heart" : "heart-outline"} size={24} color={color} />
           ),
@@ -64,7 +66,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: "Perfil",
+          title: t("tabProfile"),
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? "person" : "person-outline"} size={24} color={color} />
           ),

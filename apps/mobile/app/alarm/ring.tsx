@@ -42,8 +42,19 @@ export default function AlarmRingScreen() {
   const alarms = useSleepStore((s) => s.alarms);
   const snoozeCount = useSleepStore((s) => s.snoozeCount);
   const snooze = useSleepStore((s) => s.snooze);
+  const initSleep = useSleepStore((s) => s.init);
+  const [coldStartLoading, setColdStartLoading] = useState(false);
 
   const alarm = alarms.find((a) => a.id === alarmId);
+
+  // Cold-start: store may not have loaded alarms yet
+  useEffect(() => {
+    if (!alarm && alarmId) {
+      setColdStartLoading(true);
+      void initSleep().finally(() => setColdStartLoading(false));
+    }
+  }, [alarm, alarmId, initSleep]);
+
   const maxSnoozes = alarm?.maxSnoozes ?? 3;
   const canSnooze = maxSnoozes > 0 && snoozeCount < maxSnoozes;
   const todayAffirmation = useAffirmationStore((s) => s.todayAffirmation);
@@ -198,6 +209,14 @@ export default function AlarmRingScreen() {
       params: { alarmId, captchaType },
     });
   }, [router, alarmId, captchaType, todayAffirmation]);
+
+  if (coldStartLoading) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.time}>{timeString}</Text>
+      </View>
+    );
+  }
 
   return (
     <Animated.View style={[styles.container, sunriseBgStyle]}>

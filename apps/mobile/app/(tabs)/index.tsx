@@ -62,8 +62,9 @@ function HomeScreenContent() {
   // Today's gratitude count
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const todayEntries = entries.filter((e: { createdAt: Date }) => {
-    const entryDate = new Date(e.createdAt);
+  const todayEntries = entries.filter((e) => {
+    // SQLite unixepoch() returns seconds; Date type in TS but number at runtime
+    const entryDate = new Date((e.createdAt as unknown as number) * 1000);
     entryDate.setHours(0, 0, 0, 0);
     return entryDate.getTime() === today.getTime();
   });
@@ -92,7 +93,11 @@ function HomeScreenContent() {
 
       {/* Next Alarm Quick Card */}
       {nextAlarm && (
-        <Pressable onPress={() => router.push("/(tabs)/sleep")}>
+        <Pressable
+          onPress={() => router.push("/(tabs)/sleep")}
+          accessibilityRole="button"
+          accessibilityLabel={`${t("nextAlarm")} ${formatTime(nextAlarm.hour, nextAlarm.minute)}`}
+        >
           <Card variant="elevated" style={styles.alarmCard}>
             <View style={styles.alarmRow}>
               <View style={styles.alarmInfo}>
@@ -114,7 +119,11 @@ function HomeScreenContent() {
 
       {/* Today's Affirmation */}
       {todayAffirmation && (
-        <Pressable onPress={() => router.push("/(tabs)/affirm")}>
+        <Pressable
+          onPress={() => router.push("/(tabs)/affirm")}
+          accessibilityRole="button"
+          accessibilityLabel={t("tapToExplore")}
+        >
           <Card
             variant="elevated"
             style={[styles.affirmCard, { backgroundColor: withOpacity(theme.primary, 0.08) }]}
@@ -136,6 +145,8 @@ function HomeScreenContent() {
         <Pressable
           style={styles.quickActionHalf}
           onPress={() => router.push("/(tabs)/sleep")}
+          accessibilityRole="button"
+          accessibilityLabel={`${t("lastSleepScore")} ${lastScore != null ? lastScore : "—"}`}
         >
           <Card style={styles.quickCard}>
             <Ionicons name="moon" size={24} color={colors.lavender[400]} />
@@ -160,6 +171,8 @@ function HomeScreenContent() {
         <Pressable
           style={styles.quickActionHalf}
           onPress={() => router.push("/(tabs)/gratitude")}
+          accessibilityRole="button"
+          accessibilityLabel={`${t("gratitudeStreak")} ${streak?.currentDays ?? 0}`}
         >
           <Card style={styles.quickCard}>
             <Ionicons name="heart" size={24} color={colors.sage[400]} />
@@ -178,6 +191,8 @@ function HomeScreenContent() {
         <Pressable
           style={[styles.actionBtn, { backgroundColor: withOpacity(theme.primary, 0.1) }]}
           onPress={() => router.push("/alarm/create")}
+          accessibilityRole="button"
+          accessibilityLabel={t("newAlarm")}
         >
           <Ionicons name="add-circle-outline" size={20} color={theme.primary} />
           <Text style={[styles.actionBtnText, { color: theme.primary }]}>
@@ -188,6 +203,8 @@ function HomeScreenContent() {
         <Pressable
           style={[styles.actionBtn, { backgroundColor: withOpacity(colors.sage[400], 0.1) }]}
           onPress={() => router.push("/gratitude/create")}
+          accessibilityRole="button"
+          accessibilityLabel={t("writeGratitude")}
         >
           <Ionicons name="create-outline" size={20} color={colors.sage[500]} />
           <Text style={[styles.actionBtnText, { color: colors.sage[500] }]}>
@@ -198,6 +215,8 @@ function HomeScreenContent() {
         <Pressable
           style={[styles.actionBtn, { backgroundColor: withOpacity(colors.lavender[400], 0.1) }]}
           onPress={() => router.push("/sleep/tracking")}
+          accessibilityRole="button"
+          accessibilityLabel={t("startSleep")}
         >
           <Ionicons name="bed-outline" size={20} color={colors.lavender[400]} />
           <Text style={[styles.actionBtnText, { color: colors.lavender[400] }]}>
@@ -208,6 +227,8 @@ function HomeScreenContent() {
         <Pressable
           style={[styles.actionBtn, { backgroundColor: withOpacity(colors.amber[400], 0.1) }]}
           onPress={() => router.push("/breathing")}
+          accessibilityRole="button"
+          accessibilityLabel={t("breathe")}
         >
           <Ionicons name="leaf-outline" size={20} color={colors.amber[500]} />
           <Text style={[styles.actionBtnText, { color: colors.amber[500] }]}>

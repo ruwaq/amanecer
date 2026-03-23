@@ -39,6 +39,12 @@ const common = {
   daysOnce: "Una vez",
   daysEveryDay: "Todos los dias",
   daysWeekdays: "Dias de semana",
+  // Tab titles
+  tabHome: "Inicio",
+  tabSleep: "Sueno",
+  tabAffirm: "Afirmaciones",
+  tabGratitude: "Gratitud",
+  tabProfile: "Perfil",
   // Points
   pts: "pts",
 } as const;

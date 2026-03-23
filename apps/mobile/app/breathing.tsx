@@ -107,6 +107,7 @@ export default function BreathingScreen() {
   const elapsedTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isRunningRef = useRef(false);
   const isPausedRef = useRef(false);
+  const phaseRemainingRef = useRef(0);
 
   // Animated values
   const circleScale = useSharedValue(CIRCLE_MIN_SCALE);
@@ -218,18 +219,16 @@ export default function BreathingScreen() {
 
       // Countdown timer
       if (phaseTimerRef.current) clearInterval(phaseTimerRef.current);
-      let remaining = currentPhase.duration;
+      phaseRemainingRef.current = currentPhase.duration;
 
       phaseTimerRef.current = setInterval(() => {
-        if (isPausedRef.current) return;
-
-        remaining -= 1;
-        if (remaining <= 0) {
+        phaseRemainingRef.current -= 1;
+        if (phaseRemainingRef.current <= 0) {
           if (phaseTimerRef.current) clearInterval(phaseTimerRef.current);
           // Move to next phase
           runPhase(phaseIndex + 1, cycle);
         } else {
-          setPhaseCountdown(remaining);
+          setPhaseCountdown(phaseRemainingRef.current);
         }
       }, 1000);
     },
@@ -251,9 +250,7 @@ export default function BreathingScreen() {
     // Elapsed time tracker
     if (elapsedTimerRef.current) clearInterval(elapsedTimerRef.current);
     elapsedTimerRef.current = setInterval(() => {
-      if (!isPausedRef.current) {
-        setElapsedSeconds((prev) => prev + 1);
-      }
+      setElapsedSeconds((prev) => prev + 1);
     }, 1000);
 
     // Start first phase with a small delay for UX
@@ -265,16 +262,47 @@ export default function BreathingScreen() {
   // Pause/resume
   const handlePauseResume = useCallback(() => {
     if (isPaused) {
+      // Resume: restart intervals
       setIsPaused(false);
       isPausedRef.current = false;
+
+      // Restart elapsed timer
+      if (elapsedTimerRef.current) clearInterval(elapsedTimerRef.current);
+      elapsedTimerRef.current = setInterval(() => {
+        setElapsedSeconds((prev) => prev + 1);
+      }, 1000);
+
+      // Restart phase countdown from where it left off
+      if (phaseTimerRef.current) clearInterval(phaseTimerRef.current);
+      phaseTimerRef.current = setInterval(() => {
+        phaseRemainingRef.current -= 1;
+        if (phaseRemainingRef.current <= 0) {
+          if (phaseTimerRef.current) clearInterval(phaseTimerRef.current);
+          runPhase(currentPhaseIndex + 1, currentCycle);
+        } else {
+          setPhaseCountdown(phaseRemainingRef.current);
+        }
+      }, 1000);
+
       // Re-animate from current state
-      const currentPhase = activeTechnique.phases[currentPhaseIndex];
-      if (currentPhase) {
-        animateCircle(currentPhase.phase, phaseCountdown);
+      const phase = activeTechnique.phases[currentPhaseIndex];
+      if (phase) {
+        animateCircle(phase.phase, phaseCountdown);
       }
     } else {
+      // Pause: clear all intervals to save CPU
       setIsPaused(true);
       isPausedRef.current = true;
+
+      if (phaseTimerRef.current) {
+        clearInterval(phaseTimerRef.current);
+        phaseTimerRef.current = null;
+      }
+      if (elapsedTimerRef.current) {
+        clearInterval(elapsedTimerRef.current);
+        elapsedTimerRef.current = null;
+      }
+
       // Stop circle animation at current position
       circleScale.value = withTiming(circleScale.value, { duration: 0 });
       circleOpacity.value = withTiming(circleOpacity.value, { duration: 0 });
@@ -284,8 +312,10 @@ export default function BreathingScreen() {
     isPaused,
     activeTechnique,
     currentPhaseIndex,
+    currentCycle,
     phaseCountdown,
     animateCircle,
+    runPhase,
     circleScale,
     circleOpacity,
   ]);

@@ -15,7 +15,6 @@ import {
   gratitudePrompts,
 } from "@amanecer/db/schema";
 import { SEED_AFFIRMATIONS, SEED_CATEGORIES, SEED_PROMPTS } from "@amanecer/db/seed";
-import { ulid } from "@amanecer/shared-utils";
 import { Preferences } from "../services/storage";
 import { colors } from "@amanecer/ui";
 import { sql } from "drizzle-orm";
@@ -250,11 +249,12 @@ async function seedData(): Promise<void> {
       .onConflictDoNothing();
   }
 
-  for (const aff of SEED_AFFIRMATIONS) {
+  for (let i = 0; i < SEED_AFFIRMATIONS.length; i++) {
+    const aff = SEED_AFFIRMATIONS[i]!;
     await db
       .insert(affirmations)
       .values({
-        id: ulid(),
+        id: `aff_${i}`,
         text: aff.text,
         categoryId: aff.categoryId,
         source: "builtin",
@@ -263,11 +263,12 @@ async function seedData(): Promise<void> {
       .onConflictDoNothing();
   }
 
-  for (const prompt of SEED_PROMPTS) {
+  for (let i = 0; i < SEED_PROMPTS.length; i++) {
+    const prompt = SEED_PROMPTS[i]!;
     await db
       .insert(gratitudePrompts)
       .values({
-        id: ulid(),
+        id: `prompt_${i}`,
         text: prompt.text,
         category: prompt.category,
         source: "builtin",
@@ -292,22 +293,25 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
     setTimeout(() => setCopied(false), 2000);
   }, [error]);
 
-  useEffect(() => {
-    async function init() {
-      try {
-        await runMigrations();
-        await seedData();
-        setState("ready");
-      } catch (e) {
-        const msg = e instanceof Error
-          ? `${e.message}\n\n${e.stack ?? ""}`
-          : String(e);
-        setError(msg);
-        setState("error");
-      }
+  const init = useCallback(async () => {
+    try {
+      setState("loading");
+      setError("");
+      await runMigrations();
+      await seedData();
+      setState("ready");
+    } catch (e) {
+      const msg = e instanceof Error
+        ? `${e.message}\n\n${e.stack ?? ""}`
+        : String(e);
+      setError(msg);
+      setState("error");
     }
-    init();
   }, []);
+
+  useEffect(() => {
+    void init();
+  }, [init]);
 
   if (state === "loading") {
     return (
@@ -322,11 +326,16 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
       <View style={styles.center}>
         <Text style={styles.errorText}>Error de base de datos</Text>
         <Text style={styles.errorDetail} selectable>{error}</Text>
-        <Pressable onPress={copyError} style={styles.copyButton}>
-          <Text style={styles.copyText}>
-            {copied ? "Copiado" : "Copiar error"}
-          </Text>
-        </Pressable>
+        <View style={styles.buttonRow}>
+          <Pressable onPress={copyError} style={styles.copyButton}>
+            <Text style={styles.copyText}>
+              {copied ? "Copiado" : "Copiar error"}
+            </Text>
+          </Pressable>
+          <Pressable onPress={init} style={styles.retryButton}>
+            <Text style={styles.retryText}>Reintentar</Text>
+          </Pressable>
+        </View>
       </View>
     );
   }
@@ -355,6 +364,10 @@ const styles = StyleSheet.create({
     fontFamily: "monospace",
     marginBottom: 16,
   },
+  buttonRow: {
+    flexDirection: "row",
+    gap: 12,
+  },
   copyButton: {
     backgroundColor: "#333",
     paddingHorizontal: 20,
@@ -363,6 +376,17 @@ const styles = StyleSheet.create({
   },
   copyText: {
     color: "#F59E0B",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  retryButton: {
+    backgroundColor: "#F59E0B",
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  retryText: {
+    color: "#000",
     fontSize: 14,
     fontWeight: "600",
   },

@@ -42,29 +42,21 @@ export default function TrackingScreen() {
   useKeepAwake();
 
   // Dim screen to minimum for AMOLED night mode
-  useEffect(() => {
-    let originalBrightness = 0.5;
+  const originalBrightnessRef = useRef(0.5);
 
+  useEffect(() => {
     async function dimScreen() {
       try {
-        originalBrightness = await Brightness.getBrightnessAsync();
+        originalBrightnessRef.current = await Brightness.getBrightnessAsync();
         await Brightness.setBrightnessAsync(0.01);
       } catch {
-        // Brightness API may not be available on all devices
-      }
-    }
-
-    async function restoreBrightness() {
-      try {
-        await Brightness.setBrightnessAsync(originalBrightness);
-      } catch {
-        // Ignore errors on restore
+        // Brightness API may not be available
       }
     }
 
     dimScreen();
     return () => {
-      restoreBrightness();
+      void Brightness.setBrightnessAsync(originalBrightnessRef.current).catch(() => {});
     };
   }, []);
 

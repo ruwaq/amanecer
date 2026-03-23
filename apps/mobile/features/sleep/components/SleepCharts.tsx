@@ -44,7 +44,7 @@ function getLast7DaysData(sessions: SleepSession[]) {
     date.setDate(date.getDate() - i);
 
     const session = sessions.find((s) => {
-      const sessionDate = new Date(s.startedAt);
+      const sessionDate = new Date((s.startedAt as unknown as number) * 1000); // unixepoch seconds to ms
       return (
         sessionDate.getFullYear() === date.getFullYear() &&
         sessionDate.getMonth() === date.getMonth() &&
