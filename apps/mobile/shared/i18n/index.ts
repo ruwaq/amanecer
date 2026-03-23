@@ -9,6 +9,7 @@ import languageDetector from "./languageDetector";
 const resources = {
   es: {
     common: es.common,
+    home: es.home,
     sleep: es.sleep,
     affirmations: es.affirmations,
     gratitude: es.gratitude,
@@ -17,6 +18,7 @@ const resources = {
   },
   en: {
     common: en.common,
+    home: en.home,
     sleep: en.sleep,
     affirmations: en.affirmations,
     gratitude: en.gratitude,

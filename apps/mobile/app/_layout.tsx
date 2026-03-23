@@ -40,7 +40,7 @@ function useOnboardingRedirect() {
     if (!isOnboardingComplete && !inOnboarding) {
       router.replace("/(onboarding)/welcome");
     } else if (isOnboardingComplete && inOnboarding) {
-      router.replace("/(tabs)/sleep");
+      router.replace("/(tabs)");
     }
   }, [segments, router]);
 }
