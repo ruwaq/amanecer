@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Dimensions, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { SlideInRight } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
@@ -418,9 +418,9 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   affirmationText: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "600",
-    lineHeight: 32,
+    lineHeight: 30,
     marginBottom: 24,
   },
   actions: {
@@ -465,14 +465,14 @@ const styles = StyleSheet.create({
     marginBottom: 32,
   },
   surfaceCard: {
-    width: "31%",
+    width: (Dimensions.get("window").width - 40 - 20) / 3,
     alignItems: "center",
-    paddingVertical: 16,
-    paddingHorizontal: 8,
+    paddingVertical: 14,
+    paddingHorizontal: 4,
     gap: 6,
   },
   surfaceLabel: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "500",
     textAlign: "center",
   },
@@ -500,7 +500,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   categoryChipText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "500",
   },
   emptyCategoriesText: {
