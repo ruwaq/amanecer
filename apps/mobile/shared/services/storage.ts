@@ -2,7 +2,17 @@ import { createMMKV, type MMKV } from "react-native-mmkv";
 import type { StateStorage } from "zustand/middleware";
 
 // Main MMKV instance for preferences
-export const mmkv: MMKV = createMMKV({ id: "amanecer-prefs", encryptionKey: "amanecer-v1-key!" });
+// Try encrypted first, fall back to unencrypted if device doesn't support it
+function initMMKV(): MMKV {
+  try {
+    return createMMKV({ id: "amanecer-prefs", encryptionKey: "amanecer-v1-key!" });
+  } catch {
+    // Some devices/ROMs don't support MMKV encryption — fall back gracefully
+    return createMMKV({ id: "amanecer-prefs" });
+  }
+}
+
+export const mmkv: MMKV = initMMKV();
 
 // Zustand persist adapter
 export const mmkvStorage: StateStorage = {

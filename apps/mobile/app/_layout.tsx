@@ -25,7 +25,9 @@ export const unstable_settings = {
   initialRouteName: "(tabs)",
 };
 
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => {
+  // Ignore if splash screen is not available (e.g. during hot reload)
+});
 
 function useOnboardingRedirect() {
   const segments = useSegments();
