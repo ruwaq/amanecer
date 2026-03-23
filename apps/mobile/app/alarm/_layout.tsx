@@ -16,6 +16,10 @@ export default function AlarmLayout() {
       <Stack.Screen name="create" />
       <Stack.Screen name="[id]" />
       <Stack.Screen
+        name="sound-picker"
+        options={{ animation: "slide_from_bottom" }}
+      />
+      <Stack.Screen
         name="ring"
         options={{
           animation: "fade",

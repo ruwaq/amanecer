@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -27,8 +27,9 @@ import { Card } from "../../shared/components/Card";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
 import { SectionTitle } from "../../shared/components/SectionTitle";
 import { useTheme } from "../../shared/theme/ThemeProvider";
-import { Preferences } from "../../shared/services/storage";
+import { mmkv, Preferences } from "../../shared/services/storage";
 import { notificationService } from "../../shared/services/notificationService";
+import { alarmSoundService } from "../../features/sleep/services/alarmSoundService";
 
 type CaptchaOption = {
   type: CaptchaType;
@@ -60,6 +61,7 @@ export default function CreateAlarmScreen() {
   // Form state
   const [hour, setHour] = useState(7);
   const [minute, setMinute] = useState(0);
+  const [soundId, setSoundId] = useState("gentle_morning");
   const [daysOfWeek, setDaysOfWeek] = useState<number[]>([1, 2, 3, 4, 5]);
   const [captchaType, setCaptchaType] = useState<CaptchaType>("affirmation_write");
   const [smartWakeWindow, setSmartWakeWindow] = useState(20);
@@ -71,6 +73,15 @@ export default function CreateAlarmScreen() {
   const [label, setLabel] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
+  // Check for sound selection from sound-picker on focus
+  useEffect(() => {
+    const selected = mmkv.getString("temp-selected-sound-id");
+    if (selected) {
+      setSoundId(selected);
+      mmkv.remove("temp-selected-sound-id");
+    }
+  });
+
   const handleSave = async () => {
     setIsSaving(true);
     try {
@@ -80,7 +91,7 @@ export default function CreateAlarmScreen() {
         enabled: true,
         label: label.trim() || t("alarmDefaultLabel"),
         daysOfWeek,
-        soundUri: null,
+        soundUri: soundId,
         vibrate,
         captchaType,
         smartWakeWindow,
@@ -430,6 +441,37 @@ export default function CreateAlarmScreen() {
       {/* Sound & Vibration */}
       <SectionTitle title={t("soundAndVibration")} />
       <Card style={styles.settingCard}>
+        {/* Sound selector */}
+        <Pressable
+          onPress={() =>
+            router.push({
+              pathname: "/alarm/sound-picker",
+              params: { currentSoundId: soundId },
+            })
+          }
+          style={styles.settingRow}
+          accessibilityRole="button"
+          accessibilityLabel={t("selectSound")}
+        >
+          <View style={styles.settingInfo}>
+            <Ionicons
+              name={alarmSoundService.getSoundIcon(soundId)}
+              size={20}
+              color={theme.primary}
+            />
+            <Text style={[styles.settingLabel, { color: theme.text }]}>
+              {t(alarmSoundService.getSoundNameKey(soundId))}
+            </Text>
+          </View>
+          <Ionicons
+            name="chevron-forward"
+            size={20}
+            color={theme.textTertiary}
+          />
+        </Pressable>
+
+        <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
+
         <View style={styles.settingRow}>
           <View style={styles.settingInfo}>
             <Ionicons

@@ -98,10 +98,33 @@ const sleep = {
   snoozeButton: "Snooze {{current}} of {{max}}",
   snoozeLabel: "Snooze",
   dismissAlarm: "Dismiss alarm",
-  // Sound options
+  // Sound options — built-in
   soundGentleMorning: "Gentle morning",
   soundSunriseChime: "Sunrise chime",
   soundSoftBells: "Soft bells",
+  soundZenBell: "Zen bell",
+  soundMorningBirds: "Morning birds",
+  soundSoftPiano: "Soft piano",
+  soundMarimba: "Marimba",
+  soundOceanWaves: "Ocean waves",
+  soundSingingBowl: "Singing bowl",
+  soundForestMorning: "Forest morning",
+  soundWarmGuitar: "Warm guitar",
+  soundSunriseMelody: "Sunrise melody",
+  // Sound options — special
+  soundCustom: "My sound",
+  soundAffirmationTts: "Spoken affirmation",
+  // Sound picker screen
+  selectSound: "Select sound",
+  builtInSounds: "Built-in sounds",
+  mySound: "My sound",
+  spokenAffirmation: "Spoken affirmation",
+  affirmationTtsDesc: "Hear your daily affirmation as your alarm",
+  pickFromPhone: "Pick from phone",
+  playPreview: "Preview",
+  stopPreview: "Stop preview",
+  saveSound: "Save sound",
+  ttsPreviewFallback: "Today is a great day to wake up with energy",
 } as const;
 
 export default sleep;

@@ -21,7 +21,9 @@ import { colors } from "@amanecer/ui";
 import { useSleepStore } from "../../features/sleep/stores/sleepStore";
 import { alarmSoundService } from "../../features/sleep/services/alarmSoundService";
 import { alarmVibrationService } from "../../features/sleep/services/alarmVibrationService";
-import type { AlarmSoundId } from "../../features/sleep/services/alarmSoundService";
+import { ttsService } from "../../features/sleep/services/ttsService";
+import { soundPickerService } from "../../features/sleep/services/soundPickerService";
+import { useAffirmationStore } from "../../features/affirmations/stores/affirmationStore";
 import type { VibrationPattern } from "../../features/sleep/services/alarmVibrationService";
 
 const AUTO_DISMISS_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes safety timeout
@@ -44,6 +46,7 @@ export default function AlarmRingScreen() {
   const alarm = alarms.find((a) => a.id === alarmId);
   const maxSnoozes = alarm?.maxSnoozes ?? 3;
   const canSnooze = maxSnoozes > 0 && snoozeCount < maxSnoozes;
+  const todayAffirmation = useAffirmationStore((s) => s.todayAffirmation);
 
   // Current time display
   const [timeString, setTimeString] = useState(() => {
@@ -108,16 +111,33 @@ export default function AlarmRingScreen() {
   // ── Sound & Vibration ───────────────────────────────
 
   useEffect(() => {
+    const alarmSoundId = alarm?.soundUri ?? "gentle_morning";
+
     // Keep screen awake
     void activateKeepAwakeAsync("alarm-ring");
 
-    // Start sound
-    void alarmSoundService.startAlarmSound({
-      soundId: (alarm?.soundUri as AlarmSoundId | null) ?? "gentle_morning",
-      loop: true,
-      gradualVolume: alarm?.gradualVolume ?? true,
-      gradualVolumeMinutes: alarm?.gradualVolumeMinutes ?? 5,
-    });
+    // Start sound based on type
+    if (alarmSoundId === "affirmation_tts") {
+      // For TTS, speak the daily affirmation
+      const affText = todayAffirmation?.text;
+      if (affText) {
+        void ttsService.speakAffirmation(affText);
+      }
+    } else {
+      // For regular and custom sounds
+      const customUri =
+        alarmSoundId === "custom"
+          ? soundPickerService.getCustomSoundUri()
+          : null;
+
+      void alarmSoundService.startAlarmSound({
+        soundId: alarmSoundId,
+        soundUri: customUri,
+        loop: true,
+        gradualVolume: alarm?.gradualVolume ?? true,
+        gradualVolumeMinutes: alarm?.gradualVolumeMinutes ?? 5,
+      });
+    }
 
     // Start vibration
     if (alarm?.vibrate !== false) {
@@ -132,6 +152,7 @@ export default function AlarmRingScreen() {
     return () => {
       // Cleanup on unmount
       void alarmSoundService.stopAlarmSound();
+      void ttsService.stopSpeaking();
       alarmVibrationService.stopAlarmVibration();
       deactivateKeepAwake("alarm-ring");
 
@@ -153,12 +174,22 @@ export default function AlarmRingScreen() {
 
   const handleDismiss = useCallback(() => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+    // Speak a morning affirmation as positive reinforcement after dismissing
+    const affText = todayAffirmation?.text;
+    if (affText) {
+      // Small delay so TTS doesn't overlap with alarm sound cleanup
+      setTimeout(() => {
+        void ttsService.speakAffirmation(affText);
+      }, 500);
+    }
+
     // Navigate to dismiss screen with captcha challenge
     router.replace({
       pathname: "/(modals)/alarm-dismiss",
       params: { alarmId, captchaType },
     });
-  }, [router, alarmId, captchaType]);
+  }, [router, alarmId, captchaType, todayAffirmation]);
 
   return (
     <Animated.View style={[styles.container, sunriseBgStyle]}>

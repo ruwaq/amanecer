@@ -113,6 +113,19 @@ jest.mock("expo-av", () => ({
   },
 }));
 
+// Mock expo-speech
+jest.mock("expo-speech", () => ({
+  speak: jest.fn(),
+  stop: jest.fn(),
+  isSpeakingAsync: jest.fn().mockResolvedValue(false),
+  getAvailableVoicesAsync: jest.fn().mockResolvedValue([]),
+}));
+
+// Mock expo-document-picker
+jest.mock("expo-document-picker", () => ({
+  getDocumentAsync: jest.fn().mockResolvedValue({ canceled: true, assets: [] }),
+}));
+
 // Mock expo-file-system
 jest.mock("expo-file-system", () => ({
   cacheDirectory: "file:///mock/cache/",
@@ -120,11 +133,15 @@ jest.mock("expo-file-system", () => ({
   deleteAsync: jest.fn().mockResolvedValue(undefined),
   Paths: {
     cache: { uri: "file:///mock/cache/" },
+    document: "file:///mock/document/",
   },
-  File: jest.fn().mockImplementation(() => ({
-    uri: "file:///mock/cache/recording.m4a",
+  File: jest.fn().mockImplementation((path: string) => ({
+    uri: path,
+    exists: false,
     move: jest.fn(),
     delete: jest.fn(),
+    copy: jest.fn(),
+    create: jest.fn(),
   })),
 }));
 

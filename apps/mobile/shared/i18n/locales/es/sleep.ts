@@ -105,10 +105,33 @@ const sleep = {
   snoozeButton: "Repetir {{current}} de {{max}}",
   snoozeLabel: "Repetir",
   dismissAlarm: "Apagar alarma",
-  // Sound options
+  // Sound options — built-in
   soundGentleMorning: "Manana suave",
   soundSunriseChime: "Campana de amanecer",
   soundSoftBells: "Campanas suaves",
+  soundZenBell: "Campana zen",
+  soundMorningBirds: "Pajaros de manana",
+  soundSoftPiano: "Piano suave",
+  soundMarimba: "Marimba",
+  soundOceanWaves: "Olas del mar",
+  soundSingingBowl: "Cuenco tibetano",
+  soundForestMorning: "Bosque al amanecer",
+  soundWarmGuitar: "Guitarra calida",
+  soundSunriseMelody: "Melodia de amanecer",
+  // Sound options — special
+  soundCustom: "Mi sonido",
+  soundAffirmationTts: "Afirmacion hablada",
+  // Sound picker screen
+  selectSound: "Seleccionar sonido",
+  builtInSounds: "Sonidos incluidos",
+  mySound: "Mi sonido",
+  spokenAffirmation: "Afirmacion hablada",
+  affirmationTtsDesc: "Escucha tu afirmacion del dia como despertador",
+  pickFromPhone: "Elegir del telefono",
+  playPreview: "Vista previa",
+  stopPreview: "Detener vista previa",
+  saveSound: "Guardar sonido",
+  ttsPreviewFallback: "Hoy es un gran dia para despertar con energia",
 } as const;
 
 export default sleep;

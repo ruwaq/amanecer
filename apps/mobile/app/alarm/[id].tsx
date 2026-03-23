@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -23,6 +23,8 @@ import { useTranslation } from "react-i18next";
 
 import { useSleepStore } from "../../features/sleep/stores/sleepStore";
 import { alarmSchedulerService } from "../../features/sleep/services/alarmSchedulerService";
+import { alarmSoundService } from "../../features/sleep/services/alarmSoundService";
+import { mmkv } from "../../shared/services/storage";
 import { Button } from "../../shared/components/Button";
 import { Card } from "../../shared/components/Card";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
@@ -76,8 +78,18 @@ export default function EditAlarmScreen() {
   );
   const [snoozeDuration, setSnoozeDuration] = useState(alarm?.snoozeDuration ?? 9);
   const [maxSnoozes, setMaxSnoozes] = useState(alarm?.maxSnoozes ?? 3);
+  const [soundId, setSoundId] = useState(alarm?.soundUri ?? "gentle_morning");
   const [label, setLabel] = useState(alarm?.label ?? "");
   const [isSaving, setIsSaving] = useState(false);
+
+  // Check for sound selection from sound-picker on focus
+  useEffect(() => {
+    const selected = mmkv.getString("temp-selected-sound-id");
+    if (selected) {
+      setSoundId(selected);
+      mmkv.remove("temp-selected-sound-id");
+    }
+  });
 
   if (!alarm || !id) {
     return (
@@ -105,6 +117,7 @@ export default function EditAlarmScreen() {
         minute,
         label: label.trim() || t("alarmDefaultLabel"),
         daysOfWeek,
+        soundUri: soundId,
         vibrate,
         captchaType,
         smartWakeWindow,
@@ -481,6 +494,37 @@ export default function EditAlarmScreen() {
       {/* Sound & Vibration */}
       <SectionTitle title={t("soundAndVibration")} />
       <Card style={styles.settingCard}>
+        {/* Sound selector */}
+        <Pressable
+          onPress={() =>
+            router.push({
+              pathname: "/alarm/sound-picker",
+              params: { currentSoundId: soundId },
+            })
+          }
+          style={styles.settingRow}
+          accessibilityRole="button"
+          accessibilityLabel={t("selectSound")}
+        >
+          <View style={styles.settingInfo}>
+            <Ionicons
+              name={alarmSoundService.getSoundIcon(soundId)}
+              size={20}
+              color={theme.primary}
+            />
+            <Text style={[styles.settingLabel, { color: theme.text }]}>
+              {t(alarmSoundService.getSoundNameKey(soundId))}
+            </Text>
+          </View>
+          <Ionicons
+            name="chevron-forward"
+            size={20}
+            color={theme.textTertiary}
+          />
+        </Pressable>
+
+        <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
+
         <View style={styles.settingRow}>
           <View style={styles.settingInfo}>
             <Ionicons
