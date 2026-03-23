@@ -21,7 +21,6 @@ import { colors } from "@amanecer/ui";
 import { useSleepStore } from "../../features/sleep/stores/sleepStore";
 import { alarmSoundService } from "../../features/sleep/services/alarmSoundService";
 import { alarmVibrationService } from "../../features/sleep/services/alarmVibrationService";
-import { ttsService } from "../../features/sleep/services/ttsService";
 import { soundPickerService } from "../../features/sleep/services/soundPickerService";
 import { useAffirmationStore } from "../../features/affirmations/stores/affirmationStore";
 import type { VibrationPattern } from "../../features/sleep/services/alarmVibrationService";
@@ -127,28 +126,24 @@ export default function AlarmRingScreen() {
     // Keep screen awake
     void activateKeepAwakeAsync("alarm-ring");
 
-    // Start sound based on type
-    if (alarmSoundId === "affirmation_tts") {
-      // For TTS, speak the daily affirmation
-      const affText = todayAffirmation?.text;
-      if (affText) {
-        void ttsService.speakAffirmation(affText);
-      }
-    } else {
-      // For regular and custom sounds
-      const customUri =
-        alarmSoundId === "custom"
-          ? soundPickerService.getCustomSoundUri()
-          : null;
+    // Always start with a gentle alarm sound (never TTS as wake-up sound)
+    const customUri =
+      alarmSoundId === "custom"
+        ? soundPickerService.getCustomSoundUri()
+        : null;
 
-      void alarmSoundService.startAlarmSound({
-        soundId: alarmSoundId,
-        soundUri: customUri,
-        loop: true,
-        gradualVolume: alarm?.gradualVolume ?? true,
-        gradualVolumeMinutes: alarm?.gradualVolumeMinutes ?? 5,
-      });
-    }
+    // Use the configured sound, but never TTS as the alarm sound
+    const effectiveSoundId = alarmSoundId === "affirmation_tts"
+      ? "gentle_morning"
+      : alarmSoundId;
+
+    void alarmSoundService.startAlarmSound({
+      soundId: effectiveSoundId,
+      soundUri: customUri,
+      loop: true,
+      gradualVolume: alarm?.gradualVolume ?? true,
+      gradualVolumeMinutes: alarm?.gradualVolumeMinutes ?? 5,
+    });
 
     // Start vibration
     if (alarm?.vibrate !== false) {
@@ -163,7 +158,6 @@ export default function AlarmRingScreen() {
     return () => {
       // Cleanup on unmount
       void alarmSoundService.stopAlarmSound();
-      void ttsService.stopSpeaking();
       alarmVibrationService.stopAlarmVibration();
       deactivateKeepAwake("alarm-ring");
 
@@ -186,22 +180,13 @@ export default function AlarmRingScreen() {
   const handleDismiss = useCallback(async () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-    // Stop alarm sound BEFORE starting TTS to avoid audio overlap
+    // Stop alarm sound and vibration
     try {
       await alarmSoundService.stopAlarmSound();
     } catch {
       // Sound may already be stopped — safe to ignore
     }
-
-    // Speak a morning affirmation as positive reinforcement after dismissing
-    const affText = todayAffirmation?.text;
-    if (affText) {
-      try {
-        void ttsService.speakAffirmation(affText);
-      } catch {
-        // TTS failure shouldn't block dismiss flow
-      }
-    }
+    alarmVibrationService.stopAlarmVibration();
 
     // Navigate to dismiss screen with captcha challenge
     router.replace({
