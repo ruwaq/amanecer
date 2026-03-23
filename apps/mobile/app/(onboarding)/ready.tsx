@@ -54,7 +54,12 @@ export default function ReadyScreen() {
   const handleStart = async () => {
     Preferences.setOnboardingComplete(true);
     // Schedule all notifications based on user's chronotype
-    await notificationService.rescheduleAll();
+    try {
+      await notificationService.rescheduleAll();
+    } catch {
+      // Notification scheduling can fail (e.g. permissions denied);
+      // don't block the user from entering the app.
+    }
     router.replace("/(tabs)/sleep");
   };
 

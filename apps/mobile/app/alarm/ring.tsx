@@ -172,16 +172,24 @@ export default function AlarmRingScreen() {
     router.back();
   }, [snooze, router]);
 
-  const handleDismiss = useCallback(() => {
+  const handleDismiss = useCallback(async () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+    // Stop alarm sound BEFORE starting TTS to avoid audio overlap
+    try {
+      await alarmSoundService.stopAlarmSound();
+    } catch {
+      // Sound may already be stopped — safe to ignore
+    }
 
     // Speak a morning affirmation as positive reinforcement after dismissing
     const affText = todayAffirmation?.text;
     if (affText) {
-      // Small delay so TTS doesn't overlap with alarm sound cleanup
-      setTimeout(() => {
+      try {
         void ttsService.speakAffirmation(affText);
-      }, 500);
+      } catch {
+        // TTS failure shouldn't block dismiss flow
+      }
     }
 
     // Navigate to dismiss screen with captcha challenge

@@ -22,8 +22,13 @@ module.exports = {
       transformIgnorePatterns: [
         "node_modules/(?!(expo|@expo|@amanecer|zustand|drizzle-orm)/)",
       ],
+      setupFiles: ["./jest.setup.ts"],
+      globals: {
+        __DEV__: true,
+      },
       moduleNameMapper: {
         "^@/(.*)$": "<rootDir>/$1",
+        "^react-native$": "<rootDir>/__mocks__/react-native.js",
         "^react-native-nitro-modules$":
           "<rootDir>/__mocks__/react-native-nitro-modules.js",
         "^react-native-mmkv$": "<rootDir>/__mocks__/react-native-mmkv.js",

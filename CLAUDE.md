@@ -53,4 +53,4 @@ IMPORTANT: packages/ must NEVER import from apps/. Features must NEVER import fr
 - All async operations MUST handle errors
 - No `any` type — use `unknown` and narrow
 
-See @docs/architecture/v2-refined.md for detailed architecture decisions.
+See docs/architecture/ for detailed architecture decisions.

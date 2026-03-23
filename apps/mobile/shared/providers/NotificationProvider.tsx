@@ -64,6 +64,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
                 useSleepStore.getState().startRinging(alarmId);
 
                 // Navigate to the ring screen
+                // Expo Router's typed routes don't cover dynamic params well,
+                // so the `as never` cast is required to satisfy the overloaded push() signature.
                 router.push({
                   pathname: "/alarm/ring",
                   params: {
@@ -93,6 +95,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
               if (alarmId) {
                 useSleepStore.getState().startRinging(alarmId);
 
+                // Expo Router's typed routes don't cover dynamic params well,
+                // so the `as never` cast is required to satisfy the overloaded push() signature.
                 router.push({
                   pathname: "/alarm/ring",
                   params: {
@@ -107,6 +111,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
             // Default: navigate to the screen specified in data
             const screen = data?.screen;
             if (typeof screen === "string" && screen.length > 0) {
+              // Dynamic screen path from notification data — cast needed since route is unknown at compile time.
               router.push(screen as never);
             }
           } catch {

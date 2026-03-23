@@ -261,10 +261,7 @@ export const useSleepStore = create<SleepState>()(
 
       dismiss: () => {
         const { ringingAlarmId, alarms: currentAlarms } = get();
-        if (!ringingAlarmId) {
-          set({ ringingAlarmId: null, snoozeCount: 0 });
-          return;
-        }
+        if (!ringingAlarmId) return;
 
         const alarm = currentAlarms.find((a) => a.id === ringingAlarmId);
 
