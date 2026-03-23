@@ -8,6 +8,7 @@ import languageDetector from "./languageDetector";
 
 const resources = {
   es: {
+    breathing: es.breathing,
     common: es.common,
     home: es.home,
     sleep: es.sleep,
@@ -17,6 +18,7 @@ const resources = {
     onboarding: es.onboarding,
   },
   en: {
+    breathing: en.breathing,
     common: en.common,
     home: en.home,
     sleep: en.sleep,

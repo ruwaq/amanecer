@@ -1,3 +1,4 @@
+export { default as breathing } from "./breathing";
 export { default as common } from "./common";
 export { default as home } from "./home";
 export { default as sleep } from "./sleep";

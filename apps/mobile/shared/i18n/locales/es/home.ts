@@ -10,6 +10,7 @@ const home = {
   newAlarm: "Alarma",
   writeGratitude: "Gratitud",
   startSleep: "Dormir",
+  breathe: "Respirar",
   todayGratitude: "Gratitud de hoy",
   noGratitudeYet: "Aun no has escrito. Toca para agradecer algo.",
 } as const;

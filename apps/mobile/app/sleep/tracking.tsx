@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as Brightness from "expo-brightness";
 import { useKeepAwake } from "expo-keep-awake";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -35,6 +36,33 @@ const MAX_BARS = 30;
 
 export default function TrackingScreen() {
   useKeepAwake();
+
+  // Dim screen to minimum for AMOLED night mode
+  useEffect(() => {
+    let originalBrightness = 0.5;
+
+    async function dimScreen() {
+      try {
+        originalBrightness = await Brightness.getBrightnessAsync();
+        await Brightness.setBrightnessAsync(0.01);
+      } catch {
+        // Brightness API may not be available on all devices
+      }
+    }
+
+    async function restoreBrightness() {
+      try {
+        await Brightness.setBrightnessAsync(originalBrightness);
+      } catch {
+        // Ignore errors on restore
+      }
+    }
+
+    dimScreen();
+    return () => {
+      restoreBrightness();
+    };
+  }, []);
 
   const router = useRouter();
   const { t } = useTranslation("sleep");

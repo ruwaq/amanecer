@@ -204,6 +204,16 @@ function HomeScreenContent() {
             {t("startSleep")}
           </Text>
         </Pressable>
+
+        <Pressable
+          style={[styles.actionBtn, { backgroundColor: withOpacity(colors.amber[400], 0.1) }]}
+          onPress={() => router.push("/breathing")}
+        >
+          <Ionicons name="leaf-outline" size={20} color={colors.amber[500]} />
+          <Text style={[styles.actionBtnText, { color: colors.amber[500] }]}>
+            {t("breathe")}
+          </Text>
+        </Pressable>
       </View>
 
       {/* Today's Gratitude Summary */}
