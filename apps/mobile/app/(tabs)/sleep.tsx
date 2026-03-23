@@ -9,6 +9,7 @@ import { colors } from "@amanecer/ui";
 import { formatDuration, formatTime, withOpacity } from "@amanecer/shared-utils";
 
 import { useSleepStore } from "../../features/sleep/stores/sleepStore";
+import { SleepCharts } from "../../features/sleep/components/SleepCharts";
 import { alarmSchedulerService } from "../../features/sleep/services/alarmSchedulerService";
 import { Button } from "../../shared/components/Button";
 import { Card } from "../../shared/components/Card";
@@ -147,6 +148,16 @@ function SleepScreenContent() {
           />
         </View>
       </Card>
+
+      {/* Statistics Charts */}
+      {sessions.length > 0 && (
+        <>
+          <SectionTitle title={t("stats")} />
+          <Card style={styles.chartsCard}>
+            <SleepCharts sessions={sessions} />
+          </Card>
+        </>
+      )}
 
       {/* Alarms List */}
       <SectionTitle
@@ -451,6 +462,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: "center",
     paddingHorizontal: 20,
+  },
+  // Charts
+  chartsCard: {
+    marginBottom: 24,
   },
   // Session history cards
   sessionCard: {

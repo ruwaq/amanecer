@@ -17,6 +17,10 @@ import type { SleepPhaseType } from "@amanecer/shared-types";
 import { useTranslation } from "react-i18next";
 
 import { useSleepTracking } from "../../features/sleep/hooks/useSleepTracking";
+import {
+  ambientSoundService,
+  type AmbientSoundId,
+} from "../../features/sleep/services/ambientSoundService";
 
 // ── Night-mode colors from tokens ─────────────────
 const NIGHT_BG = colors.black;
@@ -85,6 +89,27 @@ export default function TrackingScreen() {
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const [recentBars, setRecentBars] = useState<BarSample[]>([]);
   const barIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Ambient sounds
+  const [activeAmbientId, setActiveAmbientId] = useState<AmbientSoundId | null>(null);
+  const ambientSounds = ambientSoundService.getAvailableSounds();
+
+  // Stop ambient sound on unmount
+  useEffect(() => {
+    return () => {
+      void ambientSoundService.stop();
+    };
+  }, []);
+
+  const toggleAmbientSound = useCallback(async (soundId: AmbientSoundId) => {
+    if (activeAmbientId === soundId) {
+      await ambientSoundService.stop();
+      setActiveAmbientId(null);
+    } else {
+      await ambientSoundService.play(soundId, 0.5);
+      setActiveAmbientId(soundId);
+    }
+  }, [activeAmbientId]);
 
   // Update clock every second
   useEffect(() => {
@@ -266,6 +291,36 @@ export default function TrackingScreen() {
         <Text style={styles.graphLabel}>{t("last30min")}</Text>
       </View>
 
+      {/* Ambient sounds */}
+      <View style={styles.ambientSection}>
+        <Text style={styles.ambientLabel}>{t("ambientSounds")}</Text>
+        <View style={styles.ambientRow}>
+          {ambientSounds.map((sound) => {
+            const isActive = activeAmbientId === sound.id;
+            return (
+              <Pressable
+                key={sound.id}
+                onPress={() => void toggleAmbientSound(sound.id)}
+                accessibilityRole="button"
+                accessibilityLabel={t(sound.nameKey)}
+                accessibilityState={{ selected: isActive }}
+                style={({ pressed }) => [
+                  styles.ambientButton,
+                  isActive && styles.ambientButtonActive,
+                  { opacity: pressed ? 0.7 : 1 },
+                ]}
+              >
+                <Ionicons
+                  name={sound.icon as keyof typeof Ionicons.glyphMap}
+                  size={20}
+                  color={isActive ? CLOCK_COLOR : CLOCK_DIM}
+                />
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
       {/* Stop button */}
       <View style={styles.bottomSection}>
         <Pressable
@@ -346,6 +401,32 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: withOpacity(colors.neutral[500], 0.5),
     marginTop: 8,
+  },
+  ambientSection: {
+    marginTop: 40,
+    alignItems: "center",
+    gap: 10,
+  },
+  ambientLabel: {
+    fontSize: 12,
+    color: withOpacity(colors.neutral[500], 0.5),
+  },
+  ambientRow: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  ambientButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 1,
+    borderColor: withOpacity(colors.neutral[500], 0.3),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ambientButtonActive: {
+    borderColor: CLOCK_COLOR,
+    backgroundColor: withOpacity(CLOCK_COLOR, 0.15),
   },
   bottomSection: {
     position: "absolute",

@@ -4,6 +4,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { LogBox, useColorScheme } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 
 // Suppress known dev-only warnings (these don't affect production)
@@ -18,6 +19,8 @@ import { NotificationProvider } from "../shared/providers/NotificationProvider";
 import { ThemeProvider } from "../shared/theme/ThemeProvider";
 import { useThemeStore } from "../shared/stores/themeStore";
 import { Preferences } from "../shared/services/storage";
+
+const gestureRootStyle = { flex: 1 } as const;
 
 export { ErrorBoundary } from "expo-router";
 
@@ -88,12 +91,14 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <DatabaseProvider>
-      <ThemeProvider>
-        <NotificationProvider>
-          <RootLayoutInner />
-        </NotificationProvider>
-      </ThemeProvider>
-    </DatabaseProvider>
+    <GestureHandlerRootView style={gestureRootStyle}>
+      <DatabaseProvider>
+        <ThemeProvider>
+          <NotificationProvider>
+            <RootLayoutInner />
+          </NotificationProvider>
+        </ThemeProvider>
+      </DatabaseProvider>
+    </GestureHandlerRootView>
   );
 }

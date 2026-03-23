@@ -133,6 +133,22 @@ const sleep = {
   stopPreview: "Detener vista previa",
   saveSound: "Guardar sonido",
   ttsPreviewFallback: "Hoy es un gran dia para despertar con energia",
+  // Charts
+  stats: "Estadisticas",
+  weeklyScore: "Score semanal",
+  sleepDuration: "Duracion del sueno",
+  goalLine: "Meta",
+  hours: "horas",
+  efficiency: "Eficiencia del sueno",
+  // Ambient sounds
+  ambientSounds: "Sonidos",
+  rain: "Lluvia",
+  ocean: "Oceano",
+  forest: "Bosque",
+  fire: "Fogata",
+  wind: "Viento",
+  whiteNoise: "Ruido blanco",
+  volume: "Volumen",
 } as const;
 
 export default sleep;
