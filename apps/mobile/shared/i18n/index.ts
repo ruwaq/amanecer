@@ -16,6 +16,7 @@ const resources = {
     gratitude: es.gratitude,
     profile: es.profile,
     onboarding: es.onboarding,
+    dismiss: es.dismiss,
   },
   en: {
     breathing: en.breathing,
@@ -26,6 +27,7 @@ const resources = {
     gratitude: en.gratitude,
     profile: en.profile,
     onboarding: en.onboarding,
+    dismiss: en.dismiss,
   },
 } as const;
 

@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
@@ -10,6 +10,7 @@ import { getTimeOfDay, withOpacity } from "@amanecer/shared-utils";
 
 import { useGratitudeStore } from "../../features/gratitude/stores/gratitudeStore";
 import { Card } from "../../shared/components/Card";
+import { Celebration } from "../../shared/components/Celebration";
 import { FeatureErrorBoundary } from "../../shared/components/FeatureErrorBoundary";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
 import { ScreenHeader } from "../../shared/components/ScreenHeader";
@@ -40,10 +41,23 @@ function GratitudeScreenContent() {
   const isLoading = useGratitudeStore((s) => s.isLoading);
   const error = useGratitudeStore((s) => s.error);
   const init = useGratitudeStore((s) => s.init);
+  const lastMilestone = useGratitudeStore((s) => s.lastMilestone);
+  const clearMilestone = useGratitudeStore((s) => s.clearMilestone);
 
   useEffect(() => {
     void init();
   }, [init]);
+
+  // Trigger haptic feedback when a milestone is reached
+  useEffect(() => {
+    if (lastMilestone) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+  }, [lastMilestone]);
+
+  const handleCelebrationComplete = useCallback(() => {
+    clearMilestone();
+  }, [clearMilestone]);
 
   const timeOfDay = getTimeOfDay(new Date().getHours());
 
@@ -86,6 +100,19 @@ function GratitudeScreenContent() {
 
   return (
     <ScreenContainer>
+      <Celebration
+        visible={lastMilestone !== null}
+        milestone={lastMilestone ?? undefined}
+        milestoneLabel={
+          lastMilestone
+            ? t("milestone", { count: lastMilestone })
+            : undefined
+        }
+        milestoneMessage={
+          lastMilestone ? t("milestoneMessage") : undefined
+        }
+        onComplete={handleCelebrationComplete}
+      />
       <ScreenHeader title={t("title")} />
 
       {/* Garden / Streak Card */}

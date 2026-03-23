@@ -71,6 +71,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "expo-router",
     "expo-localization",
     "expo-secure-store",
+    "expo-calendar",
     [
       "expo-splash-screen",
       {

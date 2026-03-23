@@ -19,6 +19,7 @@ import Animated, {
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 
 import { withOpacity } from "@amanecer/shared-utils";
 import { colors } from "@amanecer/ui";
@@ -48,6 +49,7 @@ const SHAKE_THRESHOLD = 1.8; // g-force threshold
 const REQUIRED_SHAKES = 5;
 
 export default function AlarmDismissScreen() {
+  const { t } = useTranslation("dismiss");
   const router = useRouter();
   const params = useLocalSearchParams<{ captchaType?: string; alarmId?: string }>();
   const captchaType = params.captchaType ?? "affirmation_write";
@@ -95,10 +97,10 @@ export default function AlarmDismissScreen() {
         if (result) {
           setAffirmationText(result.text);
         } else {
-          setAffirmationText("Cada dia me acerco mas a la persona que quiero ser");
+          setAffirmationText(t("fallbackAffirmation"));
         }
       } catch {
-        setAffirmationText("Cada dia me acerco mas a la persona que quiero ser");
+        setAffirmationText(t("fallbackAffirmation"));
       }
     }
     void loadAffirmation();
@@ -236,8 +238,8 @@ export default function AlarmDismissScreen() {
         <Animated.View style={pulseStyle}>
           <Ionicons name="checkmark-circle" size={80} color={colors.sage[400]} />
         </Animated.View>
-        <Text style={styles.successText}>Buenos dias</Text>
-        <Text style={styles.successSub}>Que sea un gran dia</Text>
+        <Text style={styles.successText}>{t("goodMorning")}</Text>
+        <Text style={styles.successSub}>{t("haveAGreatDay")}</Text>
       </View>
     );
   }
@@ -249,14 +251,14 @@ export default function AlarmDismissScreen() {
         <Animated.Text
           style={[styles.time, pulseStyle]}
           accessibilityRole="text"
-          accessibilityLabel={`Hora actual: ${timeString}`}
+          accessibilityLabel={t("currentTime", { time: timeString })}
         >
           {timeString}
         </Animated.Text>
 
         <Ionicons name="phone-portrait-outline" size={64} color={colors.amber[500]} />
         <Text style={styles.instruction}>
-          Agita tu telefono {REQUIRED_SHAKES} veces
+          {t("shakePhone", { count: REQUIRED_SHAKES })}
         </Text>
 
         <View style={styles.shakeCounter}>
@@ -292,13 +294,13 @@ export default function AlarmDismissScreen() {
         <Animated.Text
           style={[styles.time, pulseStyle]}
           accessibilityRole="text"
-          accessibilityLabel={`Hora actual: ${timeString}`}
+          accessibilityLabel={t("currentTime", { time: timeString })}
         >
           {timeString}
         </Animated.Text>
 
         <Text style={styles.instruction}>
-          Resuelve este problema para apagar la alarma
+          {t("solveProblem")}
         </Text>
         <Text style={styles.mathQuestion}>{mathProblem.question}</Text>
 
@@ -309,24 +311,24 @@ export default function AlarmDismissScreen() {
               styles.mathInput,
               attempts > 0 && { borderColor: withOpacity(colors.amber[500], 0.38) },
             ]}
-            placeholder="Tu respuesta..."
+            placeholder={t("mathPlaceholder")}
             placeholderTextColor="#666"
             value={input}
             onChangeText={setInput}
             keyboardType="number-pad"
             autoFocus
-            accessibilityLabel="Escribe la respuesta"
+            accessibilityLabel={t("mathAccessibilityLabel")}
           />
         </Animated.View>
 
         {attempts > 0 && (
           <Text style={styles.hint} accessibilityLiveRegion="polite">
-            Incorrecto, intenta de nuevo
+            {t("incorrectTryAgain")}
           </Text>
         )}
 
         <Button
-          title="Apagar alarma"
+          title={t("turnOffAlarm")}
           onPress={handleMathSubmit}
           size="lg"
           disabled={input.trim().length === 0}
@@ -348,19 +350,19 @@ export default function AlarmDismissScreen() {
       <Animated.Text
         style={[styles.time, pulseStyle]}
         accessibilityRole="text"
-        accessibilityLabel={`Hora actual: ${timeString}`}
+        accessibilityLabel={t("currentTime", { time: timeString })}
       >
         {timeString}
       </Animated.Text>
 
       {/* Affirmation to write */}
       <Text style={styles.instruction}>
-        Escribe esta afirmacion para apagar la alarma
+        {t("writeAffirmation")}
       </Text>
       {affirmationText ? (
         <Text style={styles.affirmation}>&ldquo;{affirmationText}&rdquo;</Text>
       ) : (
-        <Text style={styles.loadingAffirmation}>Cargando afirmacion...</Text>
+        <Text style={styles.loadingAffirmation}>{t("loadingAffirmation")}</Text>
       )}
 
       {/* Input */}
@@ -370,7 +372,7 @@ export default function AlarmDismissScreen() {
             styles.input,
             attempts > 0 && { borderColor: withOpacity(colors.amber[500], 0.38) },
           ]}
-          placeholder="Escribe aqui..."
+          placeholder={t("typePlaceholder")}
           placeholderTextColor="#666"
           value={input}
           onChangeText={setInput}
@@ -378,7 +380,7 @@ export default function AlarmDismissScreen() {
           autoFocus
           autoCapitalize="none"
           autoCorrect={false}
-          accessibilityLabel="Escribe la afirmacion para apagar la alarma"
+          accessibilityLabel={t("typeAccessibilityLabel")}
         />
       </Animated.View>
 
@@ -386,14 +388,14 @@ export default function AlarmDismissScreen() {
       {attempts > 0 && (
         <Text style={styles.hint} accessibilityLiveRegion="polite">
           {attempts === 1
-            ? "Casi... revisa bien las palabras"
-            : `Intento ${attempts + 1} — copia la afirmacion exactamente`}
+            ? t("hintAlmost")
+            : t("hintAttempt", { attempt: attempts + 1 })}
         </Text>
       )}
 
       {/* Submit */}
       <Button
-        title="Apagar alarma"
+        title={t("turnOffAlarm")}
         onPress={handleAffirmationSubmit}
         size="lg"
         disabled={!affirmationText || input.trim().length < 10}

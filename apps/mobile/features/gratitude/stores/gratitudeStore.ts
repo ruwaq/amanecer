@@ -10,6 +10,8 @@ import type {
 import { mmkvStorage } from "../../../shared/services/storage";
 import * as gratitudeService from "../services/gratitudeService";
 
+const STREAK_MILESTONES = [7, 14, 30, 60, 90, 180, 365] as const;
+
 type GratitudeState = {
   // Data
   todayPrompt: GratitudePrompt | null;
@@ -17,6 +19,9 @@ type GratitudeState = {
   currentStreak: number;
   gardenLevel: number;
   streak: Streak | null;
+
+  // Celebration
+  lastMilestone: number | null;
 
   // Loading & error
   isLoading: boolean;
@@ -35,6 +40,7 @@ type GratitudeState = {
   ) => Promise<void>;
   refreshEntries: () => Promise<void>;
   refreshStreak: () => Promise<void>;
+  clearMilestone: () => void;
 };
 
 type PersistedState = {
@@ -50,6 +56,7 @@ export const useGratitudeStore = create<GratitudeState>()(
       currentStreak: 0,
       gardenLevel: 0,
       streak: null,
+      lastMilestone: null,
       isLoading: false,
       isSaving: false,
       error: null,
@@ -111,11 +118,19 @@ export const useGratitudeStore = create<GratitudeState>()(
           const entries =
             await gratitudeService.getRecentEntries(50);
 
+          // Check if the new streak hit a milestone
+          const milestone = STREAK_MILESTONES.includes(
+            updatedStreak.currentDays as (typeof STREAK_MILESTONES)[number],
+          )
+            ? updatedStreak.currentDays
+            : null;
+
           set({
             recentEntries: entries.map(mapToEntry),
             currentStreak: updatedStreak.currentDays,
             gardenLevel: updatedStreak.gardenLevel,
             streak: mapToStreak(updatedStreak),
+            lastMilestone: milestone,
             isSaving: false,
           });
         } catch (err) {
@@ -161,6 +176,10 @@ export const useGratitudeStore = create<GratitudeState>()(
                 : "Failed to refresh streak",
           });
         }
+      },
+
+      clearMilestone: () => {
+        set({ lastMilestone: null });
       },
     }),
     {

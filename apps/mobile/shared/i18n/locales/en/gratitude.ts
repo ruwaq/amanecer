@@ -38,6 +38,9 @@ const gratitude = {
   writeGratitudeAccessibility: "Write your gratitude",
   saved: "Saved",
   thanksCultivating: "Thanks for cultivating gratitude",
+  // Milestones
+  milestone: "{{count}} days!",
+  milestoneMessage: "Keep going, your garden is growing",
   months: [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",

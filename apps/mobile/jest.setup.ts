@@ -113,6 +113,21 @@ jest.mock("expo-av", () => ({
   },
 }));
 
+// Mock expo-calendar
+jest.mock("expo-calendar", () => ({
+  requestCalendarPermissionsAsync: jest
+    .fn()
+    .mockResolvedValue({ status: "granted" }),
+  getCalendarsAsync: jest.fn().mockResolvedValue([]),
+  createCalendarAsync: jest.fn().mockResolvedValue("mock-calendar-id"),
+  createEventAsync: jest.fn().mockResolvedValue("mock-event-id"),
+  getEventsAsync: jest.fn().mockResolvedValue([]),
+  deleteEventAsync: jest.fn().mockResolvedValue(undefined),
+  EntityTypes: { EVENT: "event", REMINDER: "reminder" },
+  CalendarType: { LOCAL: "local" },
+  CalendarAccessLevel: { OWNER: "owner" },
+}));
+
 // Mock expo-speech
 jest.mock("expo-speech", () => ({
   speak: jest.fn(),

@@ -6,6 +6,10 @@ import { mmkvStorage } from "../../../shared/services/storage";
 import * as alarmService from "../services/alarmService";
 import * as sleepTrackingService from "../services/sleepTrackingService";
 import { alarmSchedulerService } from "../services/alarmSchedulerService";
+import {
+  syncAlarmToCalendar,
+  removeAlarmFromCalendar,
+} from "../services/calendarService";
 
 type SleepState = {
   // Tracking state (in-memory only, not persisted)
@@ -123,10 +127,14 @@ export const useSleepStore = create<SleepState>()(
           const created = await alarmService.createAlarm(data);
           const next = await alarmService.getNextAlarm();
 
+          const newAlarm = mapToAlarm(created);
           set({
-            alarms: [...get().alarms, mapToAlarm(created)],
+            alarms: [...get().alarms, newAlarm],
             nextAlarm: next ? mapToAlarm(next) : null,
           });
+
+          // Sync to phone calendar (fire-and-forget)
+          void syncAlarmToCalendar(newAlarm);
         } catch (err) {
           set({
             error:
@@ -177,6 +185,9 @@ export const useSleepStore = create<SleepState>()(
           await alarmService.deleteAlarm(id);
           const next = await alarmService.getNextAlarm();
           set({ nextAlarm: next ? mapToAlarm(next) : null });
+
+          // Remove from phone calendar (fire-and-forget)
+          void removeAlarmFromCalendar(id);
         } catch (err) {
           // Revert on failure
           set({ alarms: previousAlarms });
@@ -204,6 +215,12 @@ export const useSleepStore = create<SleepState>()(
           await alarmService.toggleAlarm(id);
           const next = await alarmService.getNextAlarm();
           set({ nextAlarm: next ? mapToAlarm(next) : null });
+
+          // Sync updated state to phone calendar (fire-and-forget)
+          const toggled = get().alarms.find((a) => a.id === id);
+          if (toggled) {
+            void syncAlarmToCalendar(toggled);
+          }
         } catch (err) {
           // Revert on failure
           set({ alarms: previousAlarms });

@@ -64,6 +64,7 @@ beforeEach(() => {
     currentStreak: 0,
     gardenLevel: 0,
     streak: null,
+    lastMilestone: null,
     isLoading: false,
     isSaving: false,
     error: null,
@@ -171,6 +172,40 @@ describe("useGratitudeStore", () => {
 
       expect(useGratitudeStore.getState().isSaving).toBe(false);
       expect(useGratitudeStore.getState().error).toBe("Write failed");
+    });
+
+    it("sets lastMilestone when streak hits a milestone", async () => {
+      const updatedStreak = makeDbStreak({ currentDays: 7, gardenLevel: 2 });
+
+      mocked.createEntry.mockResolvedValue(makeDbEntry() as never);
+      mocked.updateStreak.mockResolvedValue(updatedStreak as never);
+      mocked.getRecentEntries.mockResolvedValue([]);
+
+      await useGratitudeStore.getState().saveEntry("test", null, null);
+
+      expect(useGratitudeStore.getState().lastMilestone).toBe(7);
+    });
+
+    it("does not set lastMilestone for non-milestone streaks", async () => {
+      const updatedStreak = makeDbStreak({ currentDays: 8, gardenLevel: 2 });
+
+      mocked.createEntry.mockResolvedValue(makeDbEntry() as never);
+      mocked.updateStreak.mockResolvedValue(updatedStreak as never);
+      mocked.getRecentEntries.mockResolvedValue([]);
+
+      await useGratitudeStore.getState().saveEntry("test", null, null);
+
+      expect(useGratitudeStore.getState().lastMilestone).toBeNull();
+    });
+  });
+
+  describe("clearMilestone()", () => {
+    it("clears the lastMilestone", () => {
+      useGratitudeStore.setState({ lastMilestone: 30 });
+
+      useGratitudeStore.getState().clearMilestone();
+
+      expect(useGratitudeStore.getState().lastMilestone).toBeNull();
     });
   });
 
