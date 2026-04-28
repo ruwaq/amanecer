@@ -46,7 +46,12 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# Dev/test artifacts
+tts-test/
+scripts/
+
 # Secrets - NEVER commit
 *.pem
 credentials.json
 service-account.json
+google-services.json

@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useScreenProtection } from "../../shared/hooks/useScreenProtection";
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -23,6 +25,7 @@ import { MoodSelector } from "../../shared/components/MoodSelector";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 
 export default function QuickGratitudeScreen() {
+  useScreenProtection();
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation("gratitude");
@@ -30,6 +33,11 @@ export default function QuickGratitudeScreen() {
   const [selectedMood, setSelectedMood] = useState<MoodLevel | null>(null);
   const [entry, setEntry] = useState("");
   const [saved, setSaved] = useState(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    return () => { mountedRef.current = false; };
+  }, []);
 
   const todayPrompt = useGratitudeStore((s) => s.todayPrompt);
   const isSaving = useGratitudeStore((s) => s.isSaving);
@@ -44,9 +52,12 @@ export default function QuickGratitudeScreen() {
     if (!entry.trim()) return;
     try {
       await saveEntry(entry.trim(), selectedMood, todayPrompt?.id ?? null, null);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      AccessibilityInfo.announceForAccessibility(t("saved"));
       setSaved(true);
-      setTimeout(() => router.back(), 1200);
+      setTimeout(() => {
+        if (mountedRef.current) router.back();
+      }, 1200);
     } catch {
       // Error is handled by the store
     }

@@ -7,8 +7,10 @@ import type {
   MoodLevel,
   Streak,
 } from "@amanecer/shared-types";
+import { safeJsonArray } from "@amanecer/shared-utils";
 import { mmkvStorage } from "../../../shared/services/storage";
 import * as gratitudeService from "../services/gratitudeService";
+import { invalidateStatsCache } from "../../profile/services/statsService";
 
 const STREAK_MILESTONES = [7, 14, 30, 60, 90, 180, 365] as const;
 
@@ -37,7 +39,9 @@ type GratitudeState = {
     promptId: string | null,
     voiceNoteUri?: string | null,
     photoUris?: string[],
+    tags?: string[],
   ) => Promise<void>;
+  deleteEntry: (id: string) => Promise<void>;
   refreshEntries: () => Promise<void>;
   refreshStreak: () => Promise<void>;
   clearMilestone: () => void;
@@ -108,10 +112,10 @@ export const useGratitudeStore = create<GratitudeState>()(
         }
       },
 
-      saveEntry: async (content, mood, promptId, voiceNoteUri, photoUris) => {
+      saveEntry: async (content, mood, promptId, voiceNoteUri, photoUris, tags) => {
         set({ isSaving: true, error: null });
         try {
-          await gratitudeService.createEntry(content, mood, promptId, photoUris, voiceNoteUri);
+          await gratitudeService.createEntry(content, mood, promptId, photoUris, voiceNoteUri, tags);
           const updatedStreak = await gratitudeService.updateStreak();
 
           // Refresh entries from DB
@@ -140,6 +144,23 @@ export const useGratitudeStore = create<GratitudeState>()(
               err instanceof Error
                 ? err.message
                 : "Failed to save entry",
+          });
+          throw err;
+        }
+      },
+
+      deleteEntry: async (id) => {
+        try {
+          await gratitudeService.deleteEntry(id);
+          const entries = await gratitudeService.getRecentEntries(50);
+          set({ recentEntries: entries.map(mapToEntry) });
+          invalidateStatsCache();
+        } catch (err) {
+          set({
+            error:
+              err instanceof Error
+                ? err.message
+                : "Failed to delete entry",
           });
           throw err;
         }
@@ -232,9 +253,9 @@ function mapToEntry(row: {
     content: row.content,
     mood: row.mood as MoodLevel | null,
     promptId: row.promptId,
-    photoUris: JSON.parse(row.photoUris) as string[],
+    photoUris: safeJsonArray<string>(row.photoUris),
     voiceNoteUri: row.voiceNoteUri,
-    tags: JSON.parse(row.tags) as string[],
+    tags: safeJsonArray<string>(row.tags),
     isEncrypted: row.isEncrypted,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

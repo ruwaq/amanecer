@@ -11,7 +11,7 @@ const STEPS = [
   "/(onboarding)/chronotype",
   "/(onboarding)/goals",
   "/(onboarding)/permissions",
-  "/(onboarding)/ready",
+  "/(onboarding)/consent",
 ] as const;
 
 function ProgressDots() {

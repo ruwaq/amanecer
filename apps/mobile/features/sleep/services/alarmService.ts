@@ -39,6 +39,7 @@ export async function createAlarm(
     gradualVolumeMinutes: data.gradualVolumeMinutes,
     snoozeDuration: data.snoozeDuration,
     maxSnoozes: data.maxSnoozes,
+    maxVolume: data.maxVolume ?? 1.0,
     nextTriggerAt: null,
     createdAt: now,
     updatedAt: now,
@@ -84,6 +85,8 @@ export async function updateAlarm(
     updates.snoozeDuration = data.snoozeDuration;
   if (data.maxSnoozes !== undefined)
     updates.maxSnoozes = data.maxSnoozes;
+  if (data.maxVolume !== undefined)
+    updates.maxVolume = data.maxVolume;
 
   await db.update(alarms).set(updates).where(eq(alarms.id, id));
 

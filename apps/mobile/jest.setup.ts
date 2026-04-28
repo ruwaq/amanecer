@@ -1,3 +1,14 @@
+// Mock @sentry/react-native
+jest.mock("@sentry/react-native", () => ({
+  init: jest.fn(),
+  captureException: jest.fn(),
+  captureMessage: jest.fn(),
+  addBreadcrumb: jest.fn(),
+  withScope: jest.fn((cb) => cb({ setTag: jest.fn(), setExtras: jest.fn() })),
+  setUser: jest.fn(),
+  wrap: jest.fn((Component) => Component),
+}));
+
 // Mock react-native-mmkv
 jest.mock("react-native-mmkv", () => {
   const store = new Map<string, string | boolean | number>();

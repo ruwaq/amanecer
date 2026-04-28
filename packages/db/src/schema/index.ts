@@ -134,6 +134,7 @@ export const alarms = sqliteTable("alarms", {
   vibrate: integer("vibrate", { mode: "boolean" }).notNull().default(true),
   captchaType: text("captcha_type", {
     enum: [
+      "swipe",
       "affirmation_write",
       "affirmation_speak",
       "math",
@@ -141,7 +142,7 @@ export const alarms = sqliteTable("alarms", {
       "qr_scan",
       "smile",
     ],
-  }).notNull().default("affirmation_write"),
+  }).notNull().default("swipe"),
   smartWakeWindow: integer("smart_wake_window").notNull().default(30),
   gradualVolume: integer("gradual_volume", { mode: "boolean" })
     .notNull()
@@ -149,6 +150,7 @@ export const alarms = sqliteTable("alarms", {
   gradualVolumeMinutes: integer("gradual_volume_minutes").notNull().default(5),
   snoozeDuration: integer("snooze_duration").notNull().default(9),
   maxSnoozes: integer("max_snoozes").notNull().default(3),
+  maxVolume: real("max_volume").notNull().default(1.0),
   nextTriggerAt: integer("next_trigger_at", { mode: "timestamp" }),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
@@ -305,7 +307,7 @@ export const streaks = sqliteTable("streaks", {
     .notNull()
     .references(() => users.id),
   feature: text("feature", {
-    enum: ["sleep", "affirmation", "gratitude", "meditation"],
+    enum: ["sleep", "affirmation", "gratitude", "meditation", "habit"],
   }).notNull(),
   currentDays: integer("current_days").notNull().default(0),
   longestDays: integer("longest_days").notNull().default(0),
@@ -325,6 +327,71 @@ export const streaks = sqliteTable("streaks", {
 }, (table) => [
   index("idx_streaks_user_id").on(table.userId),
   index("idx_streaks_user_feature").on(table.userId, table.feature),
+]);
+
+// ── Habits ────────────────────────────────────────
+
+export const habits = sqliteTable("habits", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id),
+  name: text("name").notNull(),
+  description: text("description"),
+  icon: text("icon").notNull().default("checkmark-circle"),
+  color: text("color").notNull().default("#F59E0B"),
+  frequency: text("frequency", {
+    enum: ["daily", "weekdays", "weekends", "custom"],
+  }).notNull().default("daily"),
+  customDays: text("custom_days").notNull().default("[]"), // JSON array [0-6]
+  targetPerDay: integer("target_per_day").notNull().default(1),
+  reminderEnabled: integer("reminder_enabled", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  reminderHour: integer("reminder_hour").notNull().default(8),
+  reminderMinute: integer("reminder_minute").notNull().default(0),
+  streakDays: integer("streak_days").notNull().default(0),
+  longestStreak: integer("longest_streak").notNull().default(0),
+  totalCompletions: integer("total_completions").notNull().default(0),
+  isArchived: integer("is_archived", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+  deletedAt: integer("deleted_at", { mode: "timestamp" }),
+  syncedAt: integer("synced_at", { mode: "timestamp" }),
+}, (table) => [
+  index("idx_habits_user_id").on(table.userId),
+  index("idx_habits_user_archived").on(table.userId, table.isArchived),
+]);
+
+// ── Habit Completions ────────────────────────────
+
+export const habitCompletions = sqliteTable("habit_completions", {
+  id: text("id").primaryKey(),
+  habitId: text("habit_id")
+    .notNull()
+    .references(() => habits.id, { onDelete: "cascade" }),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id),
+  completedAt: integer("completed_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+  count: integer("count").notNull().default(1),
+  note: text("note"),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+}, (table) => [
+  index("idx_habit_completions_habit_id").on(table.habitId),
+  index("idx_habit_completions_user_id").on(table.userId),
+  index("idx_habit_completions_completed_at").on(table.completedAt),
+  index("idx_habit_completions_habit_completed").on(table.habitId, table.completedAt),
 ]);
 
 // ── AI Conversations ───────────────────────────────

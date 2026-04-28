@@ -23,7 +23,7 @@ export function Button({
   const theme = useTheme();
 
   const handlePress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onPress();
   };
 
@@ -48,7 +48,7 @@ export function Button({
   const borderWidth = variant === "outlined" ? 1 : 0;
   const borderColor = variant === "outlined" ? theme.primary : "transparent";
 
-  const height = size === "sm" ? 36 : size === "lg" ? 56 : 46;
+  const height = size === "sm" ? 44 : size === "lg" ? 56 : 46;
   const fontSize = size === "sm" ? 14 : size === "lg" ? 18 : 16;
 
   return (

@@ -33,6 +33,9 @@ const common = {
     great: "Great",
   },
   moodAccessibility: "{{label}}, level {{level}} of 5",
+  moodHint: "Double tap to select this mood",
+  switchHint: "Double tap to toggle",
+  dayToggleHint: "Double tap to toggle this day",
   daysOnce: "Once",
   daysEveryDay: "Every day",
   daysWeekdays: "Weekdays",
@@ -41,6 +44,7 @@ const common = {
   tabSleep: "Sleep",
   tabAffirm: "Affirmations",
   tabGratitude: "Gratitude",
+  tabHabits: "Habits",
   tabProfile: "Profile",
   pts: "pts",
 } as const;

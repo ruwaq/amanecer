@@ -11,7 +11,9 @@ const home = {
   writeGratitude: "Gratitud",
   startSleep: "Dormir",
   breathe: "Respirar",
+  newHabit: "Habito",
   todayGratitude: "Gratitud de hoy",
+  habitsProgress: "Habitos de hoy",
   noGratitudeYet: "Aun no has escrito. Toca para agradecer algo.",
 } as const;
 

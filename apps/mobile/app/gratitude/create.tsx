@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
+import { useScreenProtection } from "../../shared/hooks/useScreenProtection";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -32,6 +33,7 @@ const TAG_KEYS = ["tagsPeople", "tagsNature", "tagsAchievements", "tagsMoments",
 const MAX_CONTENT_LENGTH = 2000;
 
 export default function CreateGratitudeScreen() {
+  useScreenProtection();
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation("gratitude");
@@ -70,11 +72,11 @@ export default function CreateGratitudeScreen() {
     const hour = new Date().getHours();
     const category = getPromptCategory(hour);
     void loadPrompt(category);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
   const handleToggleTag = (tag: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setSelectedTags((prev) =>
       prev.includes(tag)
         ? prev.filter((t) => t !== tag)
@@ -85,8 +87,8 @@ export default function CreateGratitudeScreen() {
   const handleSave = async () => {
     if (!content.trim() || isSaving) return;
     try {
-      await saveEntry(content.trim(), selectedMood, todayPrompt?.id ?? null, voiceNoteUri, photoUris);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      await saveEntry(content.trim(), selectedMood, todayPrompt?.id ?? null, voiceNoteUri, photoUris, selectedTags);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
     } catch {
       // Error is handled by the store
@@ -147,7 +149,7 @@ export default function CreateGratitudeScreen() {
               <Pressable
                 onPress={() => router.back()}
                 accessibilityRole="button"
-                accessibilityLabel="Cerrar"
+                accessibilityLabel={tc("close")}
                 style={styles.closeButton}
               >
                 <Ionicons name="close" size={24} color={theme.text} />

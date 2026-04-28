@@ -11,7 +11,7 @@ export default function NotFoundScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: "Oops!" }} />
+      <Stack.Screen options={{ title: t("error") }} />
       <ScreenContainer scrollable={false} style={styles.container}>
         <Text style={[styles.title, { color: theme.text }]}>
           {t("error")}

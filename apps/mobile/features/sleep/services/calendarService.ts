@@ -3,6 +3,8 @@ import { Platform } from "react-native";
 
 import type { Alarm } from "@amanecer/shared-types";
 
+import { errorTrackingService } from "../../../shared/services/errorTrackingService";
+
 const CALENDAR_TITLE = "Amanecer";
 
 /**
@@ -81,8 +83,11 @@ export async function syncAlarmToCalendar(alarm: Alarm): Promise<void> {
       notes: `Alarm ID: ${alarm.id}`,
       alarms: [], // No calendar alarms -- the app handles notifications
     });
-  } catch {
-    // Calendar sync is non-critical -- silently fail
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "sleep",
+      tags: { operation: "syncAlarmToCalendar" },
+    });
   }
 }
 
@@ -103,7 +108,10 @@ export async function removeAlarmFromCalendar(alarmId: string): Promise<void> {
     for (const event of alarmEvents) {
       await Calendar.deleteEventAsync(event.id);
     }
-  } catch {
-    // Silently fail
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "sleep",
+      tags: { operation: "removeAlarmFromCalendar" },
+    });
   }
 }

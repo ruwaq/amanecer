@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { colors } from "@amanecer/ui";
@@ -10,6 +10,7 @@ import { formatTime, withOpacity } from "@amanecer/shared-utils";
 import { useSleepStore } from "../../features/sleep/stores/sleepStore";
 import { useAffirmationStore } from "../../features/affirmations/stores/affirmationStore";
 import { useGratitudeStore } from "../../features/gratitude/stores/gratitudeStore";
+import { useHabitStore } from "../../features/habits/stores/habitStore";
 import { Card } from "../../shared/components/Card";
 import { FeatureErrorBoundary } from "../../shared/components/FeatureErrorBoundary";
 import { ScreenContainer } from "../../shared/components/ScreenContainer";
@@ -38,6 +39,14 @@ function HomeScreenContent() {
   const streak = useGratitudeStore((s) => s.streak);
   const entries = useGratitudeStore((s) => s.recentEntries);
   const initGratitude = useGratitudeStore((s) => s.init);
+  const habitCompleted = useHabitStore((s) => s.completedCount);
+  const habitTotal = useHabitStore((s) => s.totalCount);
+  const initHabits = useHabitStore((s) => s.init);
+  const sleepLoading = useSleepStore((s) => s.isLoading);
+  const affirmLoading = useAffirmationStore((s) => s.isLoading);
+  const gratitudeLoading = useGratitudeStore((s) => s.isLoading);
+  const habitsLoading = useHabitStore((s) => s.isLoading);
+  const isLoading = sleepLoading || affirmLoading || gratitudeLoading || habitsLoading;
 
   const [greeting, setGreeting] = useState("");
 
@@ -45,7 +54,8 @@ function HomeScreenContent() {
     void initSleep();
     void initAffirm();
     void initGratitude();
-  }, [initSleep, initAffirm, initGratitude]);
+    void initHabits();
+  }, [initSleep, initAffirm, initGratitude, initHabits]);
 
   // Dynamic greeting based on time of day
   useEffect(() => {
@@ -61,19 +71,32 @@ function HomeScreenContent() {
 
   // Today's gratitude count
   const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const todayEntries = entries.filter((e) => {
-    // SQLite unixepoch() returns seconds; Date type in TS but number at runtime
-    const entryDate = new Date((e.createdAt as unknown as number) * 1000);
-    entryDate.setHours(0, 0, 0, 0);
-    return entryDate.getTime() === today.getTime();
-  });
+  const todayEntries = useMemo(() => {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    return entries.filter((e) => {
+      // SQLite unixepoch() returns seconds; Date type in TS but number at runtime
+      const entryDate = new Date((e.createdAt as unknown as number) * 1000);
+      entryDate.setHours(0, 0, 0, 0);
+      return entryDate.getTime() === todayStart.getTime();
+    });
+  }, [entries]);
 
   const getScoreColor = (score: number): string => {
     if (score < 50) return colors.error;
     if (score < 75) return colors.warning;
     return colors.success;
   };
+
+  if (isLoading && !greeting) {
+    return (
+      <ScreenContainer>
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={theme.primary} />
+        </View>
+      </ScreenContainer>
+    );
+  }
 
   return (
     <ScreenContainer>
@@ -111,7 +134,7 @@ function HomeScreenContent() {
                   </Text>
                 </View>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={theme.textTertiary} />
+              <Ionicons name="chevron-forward" size={18} color={theme.textTertiary} importantForAccessibility="no" />
             </View>
           </Card>
         </Pressable>
@@ -128,7 +151,7 @@ function HomeScreenContent() {
             variant="elevated"
             style={[styles.affirmCard, { backgroundColor: withOpacity(theme.primary, 0.08) }]}
           >
-            <Ionicons name="sunny" size={20} color={theme.primary} />
+            <Ionicons name="sunny" size={20} color={theme.primary} importantForAccessibility="no" />
             <Text style={[styles.affirmText, { color: theme.text }]} numberOfLines={3}>
               &ldquo;{todayAffirmation.text}&rdquo;
             </Text>
@@ -141,6 +164,26 @@ function HomeScreenContent() {
 
       {/* Quick Actions Grid */}
       <View style={styles.quickActions}>
+        {/* Habits Progress */}
+        <Pressable
+          style={styles.quickActionHalf}
+          onPress={() => router.push("/(tabs)/habits" as never)}
+          accessibilityRole="button"
+          accessibilityLabel={`${t("habitsProgress")} ${habitCompleted}/${habitTotal}`}
+        >
+          <Card style={styles.quickCard}>
+            <Ionicons name="checkmark-circle" size={24} color={colors.amber[500]} importantForAccessibility="no" />
+            <Text style={[styles.quickValue, { color: theme.text }]}>
+              {habitTotal > 0 ? `${habitCompleted}/${habitTotal}` : "—"}
+            </Text>
+            <Text style={[styles.quickLabel, { color: theme.textSecondary }]}>
+              {t("habitsProgress")}
+            </Text>
+          </Card>
+        </Pressable>
+      </View>
+
+      <View style={styles.quickActions}>
         {/* Sleep Score */}
         <Pressable
           style={styles.quickActionHalf}
@@ -149,7 +192,7 @@ function HomeScreenContent() {
           accessibilityLabel={`${t("lastSleepScore")} ${lastScore != null ? lastScore : "—"}`}
         >
           <Card style={styles.quickCard}>
-            <Ionicons name="moon" size={24} color={colors.lavender[400]} />
+            <Ionicons name="moon" size={24} color={colors.lavender[400]} importantForAccessibility="no" />
             <Text style={[styles.quickValue, { color: theme.text }]}>
               {lastScore != null ? `${lastScore}` : "—"}
             </Text>
@@ -175,7 +218,7 @@ function HomeScreenContent() {
           accessibilityLabel={`${t("gratitudeStreak")} ${streak?.currentDays ?? 0}`}
         >
           <Card style={styles.quickCard}>
-            <Ionicons name="heart" size={24} color={colors.sage[400]} />
+            <Ionicons name="heart" size={24} color={colors.sage[400]} importantForAccessibility="no" />
             <Text style={[styles.quickValue, { color: theme.text }]}>
               {streak?.currentDays ?? 0}
             </Text>
@@ -226,16 +269,29 @@ function HomeScreenContent() {
 
         <Pressable
           style={[styles.actionBtn, { backgroundColor: withOpacity(colors.amber[400], 0.1) }]}
-          onPress={() => router.push("/breathing")}
+          onPress={() => router.push("/habit/create" as never)}
           accessibilityRole="button"
-          accessibilityLabel={t("breathe")}
+          accessibilityLabel={t("newHabit")}
         >
-          <Ionicons name="leaf-outline" size={20} color={colors.amber[500]} />
+          <Ionicons name="checkmark-circle-outline" size={20} color={colors.amber[500]} />
           <Text style={[styles.actionBtnText, { color: colors.amber[500] }]}>
-            {t("breathe")}
+            {t("newHabit")}
           </Text>
         </Pressable>
       </View>
+
+      {/* Secondary action — breathing */}
+      <Pressable
+        style={[styles.breatheBtn, { backgroundColor: withOpacity(colors.sage[400], 0.08) }]}
+        onPress={() => router.push("/breathing")}
+        accessibilityRole="button"
+        accessibilityLabel={t("breathe")}
+      >
+        <Ionicons name="leaf-outline" size={18} color={colors.sage[500]} />
+        <Text style={[styles.breatheBtnText, { color: colors.sage[500] }]}>
+          {t("breathe")}
+        </Text>
+      </Pressable>
 
       {/* Today's Gratitude Summary */}
       <Card variant="outlined" style={styles.summaryCard}>
@@ -353,6 +409,19 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
   },
+  breatheBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  breatheBtnText: {
+    fontSize: 13,
+    fontWeight: "500",
+  },
   summaryCard: {
     marginBottom: 16,
   },
@@ -376,5 +445,11 @@ const styles = StyleSheet.create({
   summaryPreview: {
     fontSize: 14,
     lineHeight: 20,
+  },
+  centered: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 80,
   },
 });

@@ -47,7 +47,7 @@ export default function DisplaySettingsScreen() {
 
   const handleToggle = useCallback(
     (key: SurfaceKey) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       const newValue = !settings[key];
       const updated = { ...settings, [key]: newValue };
       setSettings(updated);

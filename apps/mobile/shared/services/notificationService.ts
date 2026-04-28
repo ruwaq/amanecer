@@ -6,6 +6,7 @@ import {
   SchedulableTriggerInputTypes,
 } from "expo-notifications";
 
+import { errorTrackingService } from "./errorTrackingService";
 import { Preferences } from "./storage";
 
 // ── Chronotype-based defaults ──────────────────────
@@ -64,7 +65,7 @@ async function setupChannels(): Promise<void> {
     }),
     Notifications.setNotificationChannelAsync("affirmations", {
       name: "Afirmaciones diarias",
-      importance: AndroidImportance.DEFAULT,
+      importance: AndroidImportance.LOW, // Silent: no sound, no vibration, no heads-up
       sound: undefined,
       enableVibrate: false,
     }),
@@ -93,6 +94,13 @@ async function setupChannels(): Promise<void> {
       sound: undefined,
       enableVibrate: false,
     }),
+    Notifications.setNotificationChannelAsync("habits", {
+      name: "Recordatorios de habitos",
+      importance: AndroidImportance.DEFAULT,
+      enableVibrate: true,
+      vibrationPattern: [0, 100],
+      sound: "default",
+    }),
   ]);
 }
 
@@ -105,7 +113,11 @@ async function requestPermissions(): Promise<boolean> {
 
     const { status } = await Notifications.requestPermissionsAsync();
     return status === "granted";
-  } catch {
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "shared",
+      tags: { operation: "requestPermissions" },
+    });
     return false;
   }
 }
@@ -151,8 +163,11 @@ async function scheduleBedtimeReminder(
         ...(Platform.OS === "android" ? { channelId: "bedtime" } : {}),
       },
     });
-  } catch {
-    // Silent failure — don't crash if notifications can't be scheduled
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "shared",
+      tags: { operation: "scheduleBedtimeReminder" },
+    });
   }
 }
 
@@ -176,7 +191,7 @@ async function scheduleMorningAffirmation(
       content: {
         title: "Tu afirmacion de la manana",
         body: "Empieza el dia con una intencion positiva.",
-        data: { screen: "/(tabs)/affirmations", tag: "morning-affirmation" },
+        data: { screen: "/(tabs)/affirm", tag: "morning-affirmation" },
         ...(Platform.OS === "android" ? { channelId: "affirmations" } : {}),
       },
       trigger: {
@@ -186,8 +201,11 @@ async function scheduleMorningAffirmation(
         ...(Platform.OS === "android" ? { channelId: "affirmations" } : {}),
       },
     });
-  } catch {
-    // Silent failure
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "shared",
+      tags: { operation: "notificationScheduling" },
+    });
   }
 }
 
@@ -211,7 +229,7 @@ async function scheduleEveningAffirmation(
       content: {
         title: "Reflexion de la noche",
         body: "Un momento de calma antes de dormir.",
-        data: { screen: "/(tabs)/affirmations", tag: "evening-affirmation" },
+        data: { screen: "/(tabs)/affirm", tag: "evening-affirmation" },
         ...(Platform.OS === "android" ? { channelId: "affirmations" } : {}),
       },
       trigger: {
@@ -221,8 +239,11 @@ async function scheduleEveningAffirmation(
         ...(Platform.OS === "android" ? { channelId: "affirmations" } : {}),
       },
     });
-  } catch {
-    // Silent failure
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "shared",
+      tags: { operation: "notificationScheduling" },
+    });
   }
 }
 
@@ -256,8 +277,11 @@ async function scheduleGratitudeReminders(
         },
       });
     }
-  } catch {
-    // Silent failure
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "shared",
+      tags: { operation: "notificationScheduling" },
+    });
   }
 }
 
@@ -282,53 +306,245 @@ async function scheduleWeeklyInsight(): Promise<void> {
         ...(Platform.OS === "android" ? { channelId: "insights" } : {}),
       },
     });
-  } catch {
-    // Silent failure
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "shared",
+      tags: { operation: "notificationScheduling" },
+    });
   }
 }
 
 // ── Reschedule all ─────────────────────────────────
 // Called when user finishes onboarding or changes settings.
 
+// ── Map user preference strings to weekday arrays ──
+// expo-notifications weekday: 1=Sunday, 2=Monday, ..., 7=Saturday
+
+function parseGratitudeDays(pref: string): number[] {
+  switch (pref) {
+    case "mon_wed_fri":
+      return [2, 4, 6]; // Mon, Wed, Fri
+    case "tue_thu_sat":
+      return [3, 5, 7]; // Tue, Thu, Sat
+    case "every_day":
+      return [1, 2, 3, 4, 5, 6, 7];
+    case "twice_week":
+      return [1, 4]; // Sun, Wed
+    default:
+      return [3, 5, 7]; // Default: Tue, Thu, Sat
+  }
+}
+
+function parseMorningDelay(pref: string): number {
+  switch (pref) {
+    case "on_wake":
+      return 0;
+    case "15min":
+      return 15;
+    case "30min":
+      return 30;
+    case "1h":
+      return 60;
+    default:
+      return 15;
+  }
+}
+
+// ── Schedule habit reminders ─────────────────────
+// Per-habit reminders based on each habit's configured time
+
+async function scheduleHabitReminders(
+  habitReminders: Array<{ name: string; hour: number; minute: number }>,
+): Promise<void> {
+  try {
+    await cancelNotificationsWithTag("habit-reminder");
+
+    for (const habit of habitReminders) {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: habit.name,
+          body: "Es hora de completar tu habito.",
+          data: { screen: "/(tabs)/habits", tag: "habit-reminder" },
+          ...(Platform.OS === "android" ? { channelId: "habits" } : {}),
+        },
+        trigger: {
+          type: SchedulableTriggerInputTypes.DAILY,
+          hour: habit.hour,
+          minute: habit.minute,
+          ...(Platform.OS === "android" ? { channelId: "habits" } : {}),
+        },
+      });
+    }
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "shared",
+      tags: { operation: "notificationScheduling" },
+    });
+  }
+}
+
 async function rescheduleAll(): Promise<void> {
   try {
+    // Check if notifications are enabled
+    if (!Preferences.getNotificationsEnabled()) {
+      await Notifications.cancelAllScheduledNotificationsAsync();
+      return;
+    }
+
     await Notifications.cancelAllScheduledNotificationsAsync();
 
     const defaults = getChronotypeDefaults();
     const sleepHours = Preferences.getGoalSleepHours();
 
-    // Bedtime reminder based on chronotype wake time
+    // 1. Bedtime reminder — use user's bedtime preference
+    const bedtimeStr = Preferences.getBedtimeReminder(); // "HH:mm"
+    const [bedH, bedM] = bedtimeStr.split(":").map(Number) as [number, number];
+    // Schedule reminder 30 min before bedtime
+    let reminderMin = bedH * 60 + bedM - 30;
+    if (reminderMin < 0) reminderMin += 24 * 60;
     await scheduleBedtimeReminder(
       defaults.wakeHour,
       defaults.wakeMinute,
       sleepHours,
     );
 
-    // Morning affirmation: 15 min after wake
-    await scheduleMorningAffirmation(
-      defaults.wakeHour,
-      defaults.wakeMinute,
-    );
+    // 2. Morning affirmation — use user's delay preference
+    const delayMinutes = parseMorningDelay(Preferences.getMorningAffirmationDelay());
+    let wakeTotal = defaults.wakeHour * 60 + defaults.wakeMinute + delayMinutes;
+    if (wakeTotal >= 24 * 60) wakeTotal -= 24 * 60;
 
-    // Evening affirmation: 2h before bedtime
-    await scheduleEveningAffirmation(
-      defaults.bedtimeHour,
-      defaults.bedtimeMinute,
-    );
+    await cancelNotificationsWithTag("morning-affirmation");
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: "Tu afirmacion de la manana",
+        body: "Empieza el dia con una intencion positiva.",
+        data: { screen: "/(tabs)/affirm", tag: "morning-affirmation" },
+        ...(Platform.OS === "android" ? { channelId: "affirmations" } : {}),
+      },
+      trigger: {
+        type: SchedulableTriggerInputTypes.DAILY,
+        hour: Math.floor(wakeTotal / 60) % 24,
+        minute: wakeTotal % 60,
+        ...(Platform.OS === "android" ? { channelId: "affirmations" } : {}),
+      },
+    });
 
-    // Gratitude reminders: Wednesday and Sunday evenings (1h before bedtime)
-    let gratitudeHour = defaults.bedtimeHour - 1;
+    // 3. Evening affirmation: 2h before bedtime
+    await scheduleEveningAffirmation(bedH, bedM);
+
+    // 4. Gratitude reminders — use user's day pattern preference
+    const gratitudeDays = parseGratitudeDays(Preferences.getGratitudeDays());
+    let gratitudeHour = bedH - 1;
     if (gratitudeHour < 0) gratitudeHour += 24;
     await scheduleGratitudeReminders(
       gratitudeHour,
-      defaults.bedtimeMinute,
-      [1, 4], // Sunday=1, Wednesday=4
+      bedM,
+      gratitudeDays,
     );
 
-    // Weekly sleep insight: Monday 9am
+    // 5. Weekly sleep insight: Monday 9am
     await scheduleWeeklyInsight();
-  } catch {
-    // Silent failure
+
+    // 6. Silent affirmation notifications are scheduled separately
+    // via notificationService.scheduleAffirmationNotifications()
+    // called from the affirmation store with real DB texts.
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "shared",
+      tags: { operation: "notificationScheduling" },
+    });
+  }
+}
+
+// ── Silent affirmation notifications ─────────────
+// Delivers affirmations as silent notifications throughout the day.
+// Science: 2-3 per day at varied times maximizes impact without fatigue.
+// Morning (post-wake), midday, and early evening are optimal windows.
+
+// Varied titles to keep notifications feeling personal, not robotic
+const AFFIRMATION_TITLES = [
+  "Un momento para ti",
+  "Respira",
+  "Para ti",
+  "Recuerda",
+  "Momento de calma",
+];
+
+function pickTitle(): string {
+  return AFFIRMATION_TITLES[Math.floor(Math.random() * AFFIRMATION_TITLES.length)]!;
+}
+
+// Random minute within a time window to prevent habituation
+function randomMinuteInWindow(startHour: number, endHour: number): { hour: number; minute: number } {
+  const totalMinutes = (endHour - startHour) * 60;
+  const randomOffset = Math.floor(Math.random() * totalMinutes);
+  return {
+    hour: startHour + Math.floor(randomOffset / 60),
+    minute: randomOffset % 60,
+  };
+}
+
+async function scheduleAffirmationNotifications(
+  affirmationTexts: string[],
+  _wakeHour: number,
+): Promise<void> {
+  try {
+    await cancelNotificationsWithTag("silent-affirmation");
+
+    if (affirmationTexts.length === 0) return;
+
+    // Schedule for the next 7 days with different affirmations each day
+    // This avoids iOS 64-notification limit (7 days × 2/day = 14 notifications)
+    // and provides rotation without repeats
+    const DAYS_AHEAD = 7;
+    let textIdx = 0;
+
+    // 2 time windows per day (science-backed):
+    // - Midday (12:00-13:30): cognitive refresh
+    // - Late afternoon (17:00-18:30): pre-evening reflection
+    const windows = [
+      { startHour: 12, endHour: 13 },
+      { startHour: 17, endHour: 18 },
+    ];
+
+    for (let day = 0; day < DAYS_AHEAD; day++) {
+      for (const window of windows) {
+        const text = affirmationTexts[textIdx % affirmationTexts.length]!;
+        textIdx++;
+
+        const { hour, minute } = randomMinuteInWindow(window.startHour, window.endHour);
+
+        // Calculate the exact date for this notification
+        const targetDate = new Date();
+        targetDate.setDate(targetDate.getDate() + day);
+        targetDate.setHours(hour, minute, 0, 0);
+
+        // Skip if in the past
+        if (targetDate <= new Date()) continue;
+
+        await Notifications.scheduleNotificationAsync({
+          content: {
+            title: pickTitle(),
+            body: text,
+            sound: false,
+            data: { screen: "/(tabs)/affirm", tag: "silent-affirmation" },
+            ...(Platform.OS === "android"
+              ? { channelId: "affirmations" }
+              : {}),
+          },
+          trigger: {
+            type: SchedulableTriggerInputTypes.DATE,
+            date: targetDate,
+            ...(Platform.OS === "android" ? { channelId: "affirmations" } : {}),
+          },
+        });
+      }
+    }
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "shared",
+      tags: { operation: "notificationScheduling" },
+    });
   }
 }
 
@@ -338,17 +554,36 @@ async function rescheduleAll(): Promise<void> {
 function setupResponseHandler(router: {
   push: (href: string) => void;
 }): Notifications.EventSubscription {
+  // Only these screen routes are allowed from notification data
+  const VALID_SCREENS = new Set([
+    "/(tabs)/sleep", "/(tabs)/affirm", "/(tabs)/gratitude",
+    "/(tabs)/habits", "/(tabs)/profile",
+    "/(modals)/quick-gratitude", "/(modals)/ai-coach",
+  ]);
+
+  // Only these keys are allowed in notification data (reject unknown params)
+  const ALLOWED_DATA_KEYS = new Set(["screen", "tag"]);
+
   return Notifications.addNotificationResponseReceivedListener((response) => {
     try {
       const data = response.notification.request.content.data as
         | Record<string, unknown>
         | undefined;
-      const screen = data?.screen;
-      if (typeof screen === "string" && screen.length > 0) {
+      if (!data) return;
+
+      // Reject notifications with unexpected data keys
+      const dataKeys = Object.keys(data);
+      if (dataKeys.some((key) => !ALLOWED_DATA_KEYS.has(key))) return;
+
+      const screen = data.screen;
+      if (typeof screen === "string" && VALID_SCREENS.has(screen)) {
         router.push(screen);
       }
-    } catch {
-      // Silent failure — navigation error shouldn't crash
+    } catch (err) {
+      errorTrackingService.captureException(err, {
+        feature: "shared",
+        tags: { operation: "notificationResponseHandler" },
+      });
     }
   });
 }
@@ -366,8 +601,11 @@ async function cancelNotificationsWithTag(tag: string): Promise<void> {
         Notifications.cancelScheduledNotificationAsync(n.identifier),
       ),
     );
-  } catch {
-    // Silent failure
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "shared",
+      tags: { operation: "notificationScheduling" },
+    });
   }
 }
 
@@ -376,8 +614,11 @@ async function cancelNotificationsWithTag(tag: string): Promise<void> {
 async function cancelAll(): Promise<void> {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
-  } catch {
-    // Silent failure
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "shared",
+      tags: { operation: "notificationScheduling" },
+    });
   }
 }
 
@@ -388,6 +629,8 @@ export const notificationService = {
   scheduleMorningAffirmation,
   scheduleEveningAffirmation,
   scheduleGratitudeReminders,
+  scheduleHabitReminders,
+  scheduleAffirmationNotifications,
   scheduleWeeklyInsight,
   rescheduleAll,
   cancelAll,

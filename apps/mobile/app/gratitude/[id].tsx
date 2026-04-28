@@ -1,10 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { useScreenProtection } from "../../shared/hooks/useScreenProtection";
+import { Alert, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image } from "expo-image";
 
 import type { MoodLevel } from "@amanecer/shared-types";
 import { withOpacity } from "@amanecer/shared-utils";
+import { colors } from "@amanecer/ui";
 import { useTranslation } from "react-i18next";
 
 import { VoicePlayer } from "../../features/gratitude/components/VoicePlayer";
@@ -15,6 +18,7 @@ import { Card } from "../../shared/components/Card";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 
 export default function ViewGratitudeEntryScreen() {
+  useScreenProtection();
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation("gratitude");
@@ -44,6 +48,29 @@ export default function ViewGratitudeEntryScreen() {
 
   const recentEntries = useGratitudeStore((s) => s.recentEntries);
   const todayPrompt = useGratitudeStore((s) => s.todayPrompt);
+  const deleteEntry = useGratitudeStore((s) => s.deleteEntry);
+
+  const handleDelete = () => {
+    Alert.alert(
+      t("deleteEntryTitle"),
+      t("deleteEntryMessage"),
+      [
+        { text: tc("cancel"), style: "cancel" },
+        {
+          text: t("deleteEntryConfirm"),
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteEntry(id);
+              router.back();
+            } catch {
+              // Error is set in store
+            }
+          },
+        },
+      ],
+    );
+  };
 
   const entry = recentEntries.find((e) => e.id === id);
 
@@ -168,6 +195,9 @@ export default function ViewGratitudeEntryScreen() {
                 <Image
                   source={{ uri }}
                   style={[styles.photoThumbnail, { borderColor: theme.border }]}
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
+                  recyclingKey={uri}
                 />
               </Pressable>
             ))}
@@ -201,6 +231,19 @@ export default function ViewGratitudeEntryScreen() {
           ))}
         </View>
       ) : null}
+
+      {/* Delete button */}
+      <Pressable
+        onPress={handleDelete}
+        accessibilityRole="button"
+        accessibilityLabel={t("deleteEntryConfirm")}
+        style={[styles.footerButton, { backgroundColor: withOpacity(colors.error, 0.1) }]}
+      >
+        <Ionicons name="trash-outline" size={18} color={colors.error} />
+        <Text style={[styles.footerButtonText, { color: colors.error }]}>
+          {t("deleteEntryConfirm")}
+        </Text>
+      </Pressable>
 
       {/* Back button */}
       <Pressable
@@ -237,7 +280,8 @@ export default function ViewGratitudeEntryScreen() {
             <Image
               source={{ uri: previewUri }}
               style={styles.fullImage}
-              resizeMode="contain"
+              contentFit="contain"
+              cachePolicy="memory-disk"
             />
           )}
         </View>

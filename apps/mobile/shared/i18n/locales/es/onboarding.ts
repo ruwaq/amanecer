@@ -36,6 +36,15 @@ const onboarding = {
   granted: "Listo",
   permissionGranted: "Permiso concedido",
   skipForNow: "Ahora no, configurar después",
+  // Consent
+  consentTitle: "Tu privacidad importa",
+  consentSubtitle: "Amanecer guarda tus datos solo en tu telefono. Necesitamos tu consentimiento para procesar datos de bienestar.",
+  healthDataConsent: "Datos de bienestar",
+  healthDataConsentDesc: "Acepto que Amanecer procese mis datos de sueno, estado de animo, habitos y entradas de gratitud localmente en mi dispositivo para personalizar mi experiencia.",
+  disclaimerConsent: "Entiendo que no es consejo medico",
+  disclaimerConsentDesc: "Amanecer es una herramienta de bienestar general. No diagnostica, trata ni previene ninguna condicion medica. Consulta a un profesional de salud para consejo medico.",
+  privacyHighlight: "Tus datos nunca salen de tu telefono. No vendemos ni compartimos informacion personal. Puedes eliminar todos tus datos en cualquier momento desde Perfil.",
+  startUsing: "Empezar a usar Amanecer",
   // Ready
   allSet: "¡Todo listo!",
   yourProfile: "Tu perfil",

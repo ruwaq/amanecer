@@ -1,5 +1,8 @@
-// Error tracking service — console logging in dev, no-op in production.
-// Ready to swap in Sentry by replacing the function implementations.
+// Error tracking service — Sentry in production, console in dev.
+import * as Sentry from "@sentry/react-native";
+
+// Re-export Sentry.wrap for root component wrapping
+export const SentryWrap = Sentry.wrap;
 
 type SeverityLevel = "fatal" | "error" | "warning" | "info" | "debug";
 
@@ -9,46 +12,47 @@ interface ErrorContext {
   feature?: string;
 }
 
-/**
- * Initialize error tracking.
- * Call once at app startup in the root layout.
- *
- * When Sentry is integrated, replace with:
- *   Sentry.init({ dsn: "...", tracesSampleRate: 0.2 });
- */
 function initErrorTracking(): void {
-  if (__DEV__) {
-    // eslint-disable-next-line no-console
-    console.log("[ErrorTracking] initialized (dev mode)");
-  }
+  if (__DEV__) return;
+
+  const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
+  if (!dsn) return;
+
+  Sentry.init({
+    dsn,
+    tracesSampleRate: 0.2,
+    enableAutoSessionTracking: true,
+    attachScreenshot: true,
+    enableNative: true,
+  });
 }
 
-/**
- * Capture an exception with optional context.
- *
- * When Sentry is integrated, replace with:
- *   Sentry.captureException(error, { tags, extra });
- */
 function captureException(error: unknown, context?: ErrorContext): void {
   if (__DEV__) {
     // eslint-disable-next-line no-console
     console.error(
       `[ErrorTracking] exception${context?.feature ? ` [${context.feature}]` : ""}:`,
       error,
-      context?.extra ?? "",
     );
     return;
   }
 
-  // Production: no-op until Sentry is integrated.
+  Sentry.withScope((scope) => {
+    if (context?.tags) {
+      for (const [key, value] of Object.entries(context.tags)) {
+        scope.setTag(key, value);
+      }
+    }
+    if (context?.extra) {
+      scope.setExtras(context.extra);
+    }
+    if (context?.feature) {
+      scope.setTag("feature", context.feature);
+    }
+    Sentry.captureException(error);
+  });
 }
 
-/**
- * Capture a message with a severity level.
- *
- * When Sentry is integrated, replace with:
- *   Sentry.captureMessage(message, level);
- */
 function captureMessage(
   message: string,
   level: SeverityLevel = "info",
@@ -58,46 +62,21 @@ function captureMessage(
     console.log(`[ErrorTracking] [${level}] ${message}`);
     return;
   }
-
-  // Production: no-op until Sentry is integrated.
+  Sentry.captureMessage(message, level);
 }
 
-/**
- * Associate the current user with error reports.
- *
- * When Sentry is integrated, replace with:
- *   Sentry.setUser({ id: userId });
- */
 function setUser(userId: string | null): void {
-  if (__DEV__) {
-    // eslint-disable-next-line no-console
-    console.log(
-      `[ErrorTracking] setUser: ${userId ?? "(cleared)"}`,
-    );
-    return;
-  }
-
-  // Production: no-op until Sentry is integrated.
+  if (__DEV__) return;
+  Sentry.setUser(userId ? { id: userId } : null);
 }
 
-/**
- * Add a breadcrumb for debugging context.
- *
- * When Sentry is integrated, replace with:
- *   Sentry.addBreadcrumb({ category, message, level });
- */
 function addBreadcrumb(
   category: string,
   message: string,
-  _level: SeverityLevel = "info",
+  level: SeverityLevel = "info",
 ): void {
-  if (__DEV__) {
-    // eslint-disable-next-line no-console
-    console.log(`[ErrorTracking] breadcrumb [${category}] ${message}`);
-    return;
-  }
-
-  // Production: no-op until Sentry is integrated.
+  if (__DEV__) return;
+  Sentry.addBreadcrumb({ category, message, level });
 }
 
 export type { SeverityLevel, ErrorContext };

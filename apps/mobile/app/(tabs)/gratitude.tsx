@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { useCallback, useEffect } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useMemo } from "react";
+import { AccessibilityInfo, ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
 
@@ -48,10 +48,17 @@ function GratitudeScreenContent() {
     void init();
   }, [init]);
 
-  // Trigger haptic feedback when a milestone is reached
+  useFocusEffect(
+    useCallback(() => {
+      void init();
+    }, [init]),
+  );
+
+  // Trigger haptic feedback and announce when a milestone is reached
   useEffect(() => {
     if (lastMilestone) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      AccessibilityInfo.announceForAccessibility(String(lastMilestone));
     }
   }, [lastMilestone]);
 
@@ -60,6 +67,11 @@ function GratitudeScreenContent() {
   }, [clearMilestone]);
 
   const timeOfDay = getTimeOfDay(new Date().getHours());
+
+  const displayEntries = useMemo(
+    () => recentEntries.slice(0, 10),
+    [recentEntries],
+  );
 
   const formatEntryDate = (date: Date): string => {
     const now = new Date();
@@ -99,7 +111,7 @@ function GratitudeScreenContent() {
   }
 
   return (
-    <ScreenContainer>
+    <ScreenContainer onRefresh={init}>
       <Celebration
         visible={lastMilestone !== null}
         milestone={lastMilestone ?? undefined}
@@ -163,7 +175,7 @@ function GratitudeScreenContent() {
 
         <Pressable
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             router.push("/gratitude/create");
           }}
           accessibilityRole="button"
@@ -187,7 +199,7 @@ function GratitudeScreenContent() {
           </Text>
         </Card>
       ) : (
-        recentEntries.slice(0, 10).map((e) => (
+        displayEntries.map((e) => (
           <Pressable
             key={e.id}
             onPress={() => router.push(`/gratitude/${e.id}`)}

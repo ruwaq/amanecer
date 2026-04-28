@@ -116,6 +116,19 @@ export function getPromptCategory(
 }
 
 /**
+ * Safely parse a JSON string into an array, returning fallback on failure
+ */
+export function safeJsonArray<T>(json: string | null | undefined, fallback: T[] = []): T[] {
+  if (!json) return fallback;
+  try {
+    const parsed: unknown = JSON.parse(json);
+    return Array.isArray(parsed) ? (parsed as T[]) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
  * Clamp a value between min and max
  */
 export function clamp(value: number, min: number, max: number): number {

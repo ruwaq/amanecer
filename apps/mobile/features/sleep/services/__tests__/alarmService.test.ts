@@ -49,6 +49,7 @@ function makeAlarm(overrides: Record<string, unknown> = {}) {
     gradualVolumeMinutes: 2,
     snoozeDuration: 9,
     maxSnoozes: 3,
+    maxVolume: 1.0,
     nextTriggerAt: null,
     createdAt: new Date("2026-01-01"),
     updatedAt: new Date("2026-01-01"),
@@ -114,6 +115,7 @@ describe("alarmService", () => {
         gradualVolumeMinutes: 2,
         snoozeDuration: 9,
         maxSnoozes: 3,
+    maxVolume: 1.0,
       });
 
       expect(mockedDb.insert).toHaveBeenCalled();
@@ -154,6 +156,7 @@ describe("alarmService", () => {
         gradualVolumeMinutes: 0,
         snoozeDuration: 5,
         maxSnoozes: 1,
+        maxVolume: 0.7,
       });
 
       expect(insertChain.values).toHaveBeenCalledWith(
@@ -185,10 +188,11 @@ describe("alarmService", () => {
         gradualVolumeMinutes: 0,
         snoozeDuration: 9,
         maxSnoozes: 3,
+    maxVolume: 1.0,
       });
       const after = new Date();
 
-      const callArgs = insertChain.values.mock.calls[0]![0] as Record<string, unknown>;
+      const callArgs = (insertChain.values as jest.Mock).mock.calls[0]![0] as Record<string, unknown>;
       const createdAt = callArgs.createdAt as Date;
       const updatedAt = callArgs.updatedAt as Date;
 
@@ -239,7 +243,7 @@ describe("alarmService", () => {
 
       await updateAlarm("alarm-1", { hour: 8, minute: 15 });
 
-      const setArgs = updateChain.set.mock.calls[0]![0] as Record<string, unknown>;
+      const setArgs = (updateChain.set as jest.Mock).mock.calls[0]![0] as Record<string, unknown>;
       expect(setArgs.hour).toBe(8);
       expect(setArgs.minute).toBe(15);
       expect(setArgs.updatedAt).toBeInstanceOf(Date);
@@ -256,7 +260,7 @@ describe("alarmService", () => {
 
       await updateAlarm("alarm-1", { daysOfWeek: [1, 3, 5] });
 
-      const setArgs = updateChain.set.mock.calls[0]![0] as Record<string, unknown>;
+      const setArgs = (updateChain.set as jest.Mock).mock.calls[0]![0] as Record<string, unknown>;
       expect(setArgs.daysOfWeek).toBe("[1,3,5]");
     });
   });

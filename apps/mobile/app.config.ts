@@ -19,7 +19,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: getAppName(),
   slug: "amanecer",
-  version: "0.1.0",
+  version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "amanecer",
@@ -69,6 +69,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
 
   plugins: [
     "expo-router",
+    [
+      "expo-updates",
+      {
+        url: `https://u.expo.dev/${process.env.EAS_PROJECT_ID ?? ""}`,
+      },
+    ],
     "expo-localization",
     "expo-secure-store",
     "expo-calendar",
@@ -102,6 +108,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
 
   experiments: {
     typedRoutes: true,
+  },
+
+  runtimeVersion: {
+    policy: "appVersion",
   },
 
   extra: {

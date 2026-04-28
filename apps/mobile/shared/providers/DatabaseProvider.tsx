@@ -111,12 +111,13 @@ async function runMigrations(): Promise<void> {
       days_of_week TEXT NOT NULL DEFAULT '[]',
       sound_uri TEXT,
       vibrate INTEGER NOT NULL DEFAULT 1,
-      captcha_type TEXT NOT NULL DEFAULT 'affirmation_write',
+      captcha_type TEXT NOT NULL DEFAULT 'swipe',
       smart_wake_window INTEGER NOT NULL DEFAULT 30,
       gradual_volume INTEGER NOT NULL DEFAULT 1,
       gradual_volume_minutes INTEGER NOT NULL DEFAULT 5,
       snooze_duration INTEGER NOT NULL DEFAULT 9,
       max_snoozes INTEGER NOT NULL DEFAULT 3,
+      max_volume REAL NOT NULL DEFAULT 1.0,
       next_trigger_at INTEGER,
       created_at INTEGER DEFAULT (unixepoch()),
       updated_at INTEGER DEFAULT (unixepoch())
@@ -161,6 +162,16 @@ async function runMigrations(): Promise<void> {
       confidence REAL NOT NULL DEFAULT 0,
       audio_uri TEXT,
       transcription TEXT
+    )`,
+
+    // Sleep environment
+    sql`CREATE TABLE IF NOT EXISTS sleep_environment (
+      id TEXT PRIMARY KEY,
+      session_id TEXT NOT NULL,
+      timestamp INTEGER NOT NULL,
+      light_level REAL,
+      noise_level REAL,
+      temperature REAL
     )`,
 
     // Mood records
@@ -217,6 +228,41 @@ async function runMigrations(): Promise<void> {
       category TEXT NOT NULL
     )`,
 
+    // Habits
+    sql`CREATE TABLE IF NOT EXISTS habits (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT,
+      icon TEXT NOT NULL DEFAULT 'checkmark-circle',
+      color TEXT NOT NULL DEFAULT '#F59E0B',
+      frequency TEXT NOT NULL DEFAULT 'daily',
+      custom_days TEXT NOT NULL DEFAULT '[]',
+      target_per_day INTEGER NOT NULL DEFAULT 1,
+      reminder_enabled INTEGER NOT NULL DEFAULT 0,
+      reminder_hour INTEGER NOT NULL DEFAULT 8,
+      reminder_minute INTEGER NOT NULL DEFAULT 0,
+      streak_days INTEGER NOT NULL DEFAULT 0,
+      longest_streak INTEGER NOT NULL DEFAULT 0,
+      total_completions INTEGER NOT NULL DEFAULT 0,
+      is_archived INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER DEFAULT (unixepoch()),
+      updated_at INTEGER DEFAULT (unixepoch()),
+      deleted_at INTEGER,
+      synced_at INTEGER
+    )`,
+
+    // Habit completions
+    sql`CREATE TABLE IF NOT EXISTS habit_completions (
+      id TEXT PRIMARY KEY,
+      habit_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      completed_at INTEGER DEFAULT (unixepoch()),
+      count INTEGER NOT NULL DEFAULT 1,
+      note TEXT,
+      created_at INTEGER DEFAULT (unixepoch())
+    )`,
+
     // Settings
     sql`CREATE TABLE IF NOT EXISTS settings (
       id TEXT PRIMARY KEY,
@@ -225,11 +271,45 @@ async function runMigrations(): Promise<void> {
       value TEXT NOT NULL,
       updated_at INTEGER DEFAULT (unixepoch())
     )`,
+    // ── Performance Indexes ─────────────────────────
+    sql`CREATE INDEX IF NOT EXISTS idx_affirmations_category ON affirmations(category_id)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_affirmations_last_viewed ON affirmations(last_viewed_at)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_gratitude_entries_user_created ON gratitude_entries(user_id, created_at)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_alarms_user_enabled ON alarms(user_id, enabled)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_alarms_next_trigger ON alarms(next_trigger_at)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_sleep_sessions_user_created ON sleep_sessions(user_id, created_at)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_sleep_phases_session ON sleep_phases(session_id)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_habits_user_archived ON habits(user_id, is_archived)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_habit_completions_habit_date ON habit_completions(habit_id, completed_at)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_habit_completions_user ON habit_completions(user_id)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_mood_records_user_created ON mood_records(user_id, created_at)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_streaks_user_feature ON streaks(user_id, feature)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_affirmation_views_aff ON affirmation_views(affirmation_id)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_ai_messages_conv ON ai_messages(conversation_id)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_settings_user_key ON settings(user_id, key)`,
+
+    // Schema version tracking
+    sql`CREATE TABLE IF NOT EXISTS schema_migrations (
+      version INTEGER PRIMARY KEY,
+      applied_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
+    sql`INSERT OR IGNORE INTO schema_migrations (version) VALUES (1)`,
   ];
 
-  for (const statement of statements) {
-    await db.run(statement);
+  // Run all migrations atomically — if one fails, none apply
+  await db.run(sql`BEGIN TRANSACTION`);
+  try {
+    for (const statement of statements) {
+      await db.run(statement);
+    }
+    await db.run(sql`COMMIT`);
+  } catch (e) {
+    await db.run(sql`ROLLBACK`);
+    throw e;
   }
+
+  // Database maintenance (lightweight, safe to run on every startup)
+  await db.run(sql`PRAGMA optimize`);
 }
 
 async function seedData(): Promise<void> {
@@ -249,33 +329,35 @@ async function seedData(): Promise<void> {
       .onConflictDoNothing();
   }
 
-  for (let i = 0; i < SEED_AFFIRMATIONS.length; i++) {
-    const aff = SEED_AFFIRMATIONS[i]!;
-    await db
-      .insert(affirmations)
-      .values({
-        id: `aff_${i}`,
-        text: aff.text,
-        categoryId: aff.categoryId,
-        source: "builtin",
-        language: "es",
-      })
-      .onConflictDoNothing();
-  }
+  await Promise.all(
+    SEED_AFFIRMATIONS.map((aff, i) =>
+      db
+        .insert(affirmations)
+        .values({
+          id: `aff_${i}`,
+          text: aff.text,
+          categoryId: aff.categoryId,
+          source: "builtin",
+          language: "es",
+        })
+        .onConflictDoNothing(),
+    ),
+  );
 
-  for (let i = 0; i < SEED_PROMPTS.length; i++) {
-    const prompt = SEED_PROMPTS[i]!;
-    await db
-      .insert(gratitudePrompts)
-      .values({
-        id: `prompt_${i}`,
-        text: prompt.text,
-        category: prompt.category,
-        source: "builtin",
-        language: "es",
-      })
-      .onConflictDoNothing();
-  }
+  await Promise.all(
+    SEED_PROMPTS.map((prompt, i) =>
+      db
+        .insert(gratitudePrompts)
+        .values({
+          id: `prompt_${i}`,
+          text: prompt.text,
+          category: prompt.category,
+          source: "builtin",
+          language: "es",
+        })
+        .onConflictDoNothing(),
+    ),
+  );
 
   Preferences.setLastSeedVersion(CURRENT_SEED_VERSION);
 }

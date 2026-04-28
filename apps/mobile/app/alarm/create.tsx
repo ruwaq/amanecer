@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -39,10 +39,10 @@ type CaptchaOption = {
 };
 
 const CAPTCHA_OPTIONS: CaptchaOption[] = [
-  { type: "affirmation_write", labelKey: "captchaWriteLabel", icon: "pencil-outline", descKey: "captchaWriteDesc" },
-  { type: "affirmation_speak", labelKey: "captchaSpeakLabel", icon: "mic-outline", descKey: "captchaSpeakDesc" },
+  { type: "swipe", labelKey: "captchaSwipeLabel", icon: "arrow-forward-outline", descKey: "captchaSwipeDesc" },
   { type: "math", labelKey: "captchaMathLabel", icon: "calculator-outline", descKey: "captchaMathDesc" },
   { type: "shake", labelKey: "captchaShakeLabel", icon: "phone-portrait-outline", descKey: "captchaShakeDesc" },
+  { type: "affirmation_write", labelKey: "captchaWriteLabel", icon: "pencil-outline", descKey: "captchaWriteDesc" },
 ];
 
 const SMART_WAKE_OPTIONS = [0, 15, 20, 30, 45];
@@ -63,7 +63,7 @@ export default function CreateAlarmScreen() {
   const [minute, setMinute] = useState(0);
   const [soundId, setSoundId] = useState("gentle_morning");
   const [daysOfWeek, setDaysOfWeek] = useState<number[]>([1, 2, 3, 4, 5]);
-  const [captchaType, setCaptchaType] = useState<CaptchaType>("affirmation_write");
+  const [captchaType, setCaptchaType] = useState<CaptchaType>("swipe");
   const [smartWakeWindow, setSmartWakeWindow] = useState(20);
   const [vibrate, setVibrate] = useState(true);
   const [gradualVolume, setGradualVolume] = useState(true);
@@ -75,13 +75,15 @@ export default function CreateAlarmScreen() {
   const [isSaving, setIsSaving] = useState(false);
 
   // Check for sound selection from sound-picker on focus
-  useEffect(() => {
-    const selected = mmkv.getString("temp-selected-sound-id");
-    if (selected) {
-      setSoundId(selected);
-      mmkv.remove("temp-selected-sound-id");
-    }
-  });
+  useFocusEffect(
+    useCallback(() => {
+      const selected = mmkv.getString("temp-selected-sound-id");
+      if (selected) {
+        setSoundId(selected);
+        mmkv.remove("temp-selected-sound-id");
+      }
+    }, []),
+  );
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -100,6 +102,7 @@ export default function CreateAlarmScreen() {
         gradualVolumeMinutes,
         snoozeDuration,
         maxSnoozes,
+        maxVolume: maxVolume / 100, // Convert percentage to 0.0-1.0
       });
 
       // Schedule the alarm notification
@@ -167,7 +170,7 @@ export default function CreateAlarmScreen() {
   };
 
   const handleToggleDay = (dayIndex: number) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     toggleDay(dayIndex);
   };
 
@@ -211,7 +214,7 @@ export default function CreateAlarmScreen() {
             <Pressable
               onPress={() => adjustHour(1)}
               accessibilityRole="button"
-              accessibilityLabel="Subir hora"
+              accessibilityLabel={t("increaseHour")}
               style={[
                 styles.timeButton,
                 { backgroundColor: withOpacity(theme.primary, 0.1) },
@@ -225,7 +228,7 @@ export default function CreateAlarmScreen() {
             <Pressable
               onPress={() => adjustHour(-1)}
               accessibilityRole="button"
-              accessibilityLabel="Bajar hora"
+              accessibilityLabel={t("decreaseHour")}
               style={[
                 styles.timeButton,
                 { backgroundColor: withOpacity(theme.primary, 0.1) },
@@ -242,7 +245,7 @@ export default function CreateAlarmScreen() {
             <Pressable
               onPress={() => adjustMinute(5)}
               accessibilityRole="button"
-              accessibilityLabel="Subir minutos"
+              accessibilityLabel={t("increaseMinutes")}
               style={[
                 styles.timeButton,
                 { backgroundColor: withOpacity(theme.primary, 0.1) },
@@ -256,7 +259,7 @@ export default function CreateAlarmScreen() {
             <Pressable
               onPress={() => adjustMinute(-5)}
               accessibilityRole="button"
-              accessibilityLabel="Bajar minutos"
+              accessibilityLabel={t("decreaseMinutes")}
               style={[
                 styles.timeButton,
                 { backgroundColor: withOpacity(theme.primary, 0.1) },
@@ -293,6 +296,7 @@ export default function CreateAlarmScreen() {
               accessibilityRole="button"
               accessibilityLabel={`${dayLabel}, ${isActive ? tc("selected") : tc("notSelected")}`}
               accessibilityState={{ selected: isActive }}
+              accessibilityHint={tc("dayToggleHint")}
               style={[
                 styles.dayButton,
                 {
@@ -383,7 +387,7 @@ export default function CreateAlarmScreen() {
       <SectionTitle title={t("smartWake")} />
       <Card style={styles.settingCard}>
         <View style={styles.settingRow}>
-          <View style={styles.settingInfo}>
+          <View style={styles.settingInfo} importantForAccessibility="no">
             <Ionicons name="sunny-outline" size={20} color={theme.textSecondary} />
             <Text style={[styles.settingLabel, { color: theme.text }]}>
               {t("smartWakeLabel")}
@@ -397,6 +401,9 @@ export default function CreateAlarmScreen() {
               true: withOpacity(theme.primary, 0.38),
             }}
             thumbColor={smartWakeWindow > 0 ? theme.primary : theme.textTertiary}
+            accessibilityRole="switch"
+            accessibilityLabel={t("smartWakeLabel")}
+            accessibilityState={{ checked: smartWakeWindow > 0 }}
           />
         </View>
         {smartWakeWindow > 0 && (
@@ -454,7 +461,7 @@ export default function CreateAlarmScreen() {
           accessibilityRole="button"
           accessibilityLabel={t("selectSound")}
         >
-          <View style={styles.settingInfo}>
+          <View style={styles.settingInfo} importantForAccessibility="no">
             <Ionicons
               name={alarmSoundService.getSoundIcon(soundId)}
               size={20}
@@ -474,7 +481,7 @@ export default function CreateAlarmScreen() {
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
 
         <View style={styles.settingRow}>
-          <View style={styles.settingInfo}>
+          <View style={styles.settingInfo} importantForAccessibility="no">
             <Ionicons
               name="phone-portrait-outline"
               size={20}
@@ -492,13 +499,16 @@ export default function CreateAlarmScreen() {
               true: withOpacity(theme.primary, 0.38),
             }}
             thumbColor={vibrate ? theme.primary : theme.textTertiary}
+            accessibilityRole="switch"
+            accessibilityLabel={t("vibration")}
+            accessibilityState={{ checked: vibrate }}
           />
         </View>
 
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
 
         <View style={styles.settingRow}>
-          <View style={styles.settingInfo}>
+          <View style={styles.settingInfo} importantForAccessibility="no">
             <Ionicons
               name="volume-high-outline"
               size={20}
@@ -516,6 +526,9 @@ export default function CreateAlarmScreen() {
               true: withOpacity(theme.primary, 0.38),
             }}
             thumbColor={gradualVolume ? theme.primary : theme.textTertiary}
+            accessibilityRole="switch"
+            accessibilityLabel={t("gradualVolume")}
+            accessibilityState={{ checked: gradualVolume }}
           />
         </View>
         {gradualVolume && (
@@ -598,7 +611,7 @@ export default function CreateAlarmScreen() {
       <SectionTitle title={t("snooze")} />
       <Card style={styles.settingCard}>
         <View style={styles.settingRow}>
-          <View style={styles.settingInfo}>
+          <View style={styles.settingInfo} importantForAccessibility="no">
             <Ionicons name="time-outline" size={20} color={theme.textSecondary} />
             <Text style={[styles.settingLabel, { color: theme.text }]}>
               {t("allowSnooze")}
@@ -612,6 +625,9 @@ export default function CreateAlarmScreen() {
               true: withOpacity(theme.primary, 0.38),
             }}
             thumbColor={maxSnoozes > 0 ? theme.primary : theme.textTertiary}
+            accessibilityRole="switch"
+            accessibilityLabel={t("allowSnooze")}
+            accessibilityState={{ checked: maxSnoozes > 0 }}
           />
         </View>
         {maxSnoozes > 0 && (
@@ -788,9 +804,9 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   dayButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -14,11 +14,30 @@ LogBox.ignoreLogs([
   "Non-serializable values were found in the navigation state",
 ]);
 
+import { AppLock } from "../shared/components/AppLock";
 import { DatabaseProvider } from "../shared/providers/DatabaseProvider";
 import { NotificationProvider } from "../shared/providers/NotificationProvider";
 import { ThemeProvider } from "../shared/theme/ThemeProvider";
 import { useThemeStore } from "../shared/stores/themeStore";
 import { Preferences } from "../shared/services/storage";
+import { errorTrackingService, SentryWrap } from "../shared/services/errorTrackingService";
+import { analyticsService } from "../shared/services/analyticsService";
+
+// Global unhandled error handler (React Native's ErrorUtils)
+if (!__DEV__) {
+  const eu = (globalThis as unknown as Record<string, unknown>).ErrorUtils as
+    | { getGlobalHandler: () => ((e: unknown, f?: boolean) => void) | undefined; setGlobalHandler: (h: (e: unknown, f?: boolean) => void) => void }
+    | undefined;
+  if (eu) {
+    const originalHandler = eu.getGlobalHandler();
+    eu.setGlobalHandler((error: unknown, isFatal?: boolean) => {
+      errorTrackingService.captureException(error, {
+        tags: { fatal: String(isFatal ?? false) },
+      });
+      originalHandler?.(error, isFatal);
+    });
+  }
+}
 
 const gestureRootStyle = { flex: 1 } as const;
 
@@ -65,11 +84,12 @@ function RootLayoutInner() {
         <Stack.Screen name="sleep" />
         <Stack.Screen name="gratitude" />
         <Stack.Screen name="affirmation" />
+        <Stack.Screen name="habit" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="breathing" />
         <Stack.Screen
           name="(modals)/alarm-dismiss"
-          options={{ presentation: "fullScreenModal", animation: "fade" }}
+          options={{ presentation: "fullScreenModal", animation: "fade", gestureEnabled: false }}
         />
         <Stack.Screen
           name="(modals)/quick-gratitude"
@@ -84,8 +104,10 @@ function RootLayoutInner() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   useEffect(() => {
+    errorTrackingService.initErrorTracking();
+    analyticsService.initAnalytics();
     // System fonts are used; hide splash immediately
     SplashScreen.hideAsync();
   }, []);
@@ -95,10 +117,14 @@ export default function RootLayout() {
       <DatabaseProvider>
         <ThemeProvider>
           <NotificationProvider>
-            <RootLayoutInner />
+            <AppLock>
+              <RootLayoutInner />
+            </AppLock>
           </NotificationProvider>
         </ThemeProvider>
       </DatabaseProvider>
     </GestureHandlerRootView>
   );
 }
+
+export default SentryWrap(RootLayout);

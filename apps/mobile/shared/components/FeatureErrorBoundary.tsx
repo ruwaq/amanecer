@@ -4,13 +4,14 @@ import { Ionicons } from "@expo/vector-icons";
 
 import type { Theme } from "@amanecer/ui";
 
-// Error reporting placeholder — ready for Sentry integration
+import { errorTrackingService } from "../services/errorTrackingService";
+
 function reportError(error: Error, feature: string, componentStack: string | null): void {
-  // TODO: Sentry.captureException(error, { tags: { feature }, extra: { componentStack } })
-  if (__DEV__) {
-    // eslint-disable-next-line no-console
-    console.error(`[FeatureErrorBoundary:${feature}]`, error, componentStack);
-  }
+  errorTrackingService.captureException(error, {
+    feature,
+    tags: { feature },
+    extra: { componentStack },
+  });
 }
 
 // ── i18n strings (inline to avoid hook usage in class component) ──

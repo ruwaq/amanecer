@@ -5,18 +5,24 @@ import { typography } from "@amanecer/ui";
 
 import { useTheme } from "../theme/ThemeProvider";
 
-type ScreenHeaderProps = {
+export type ScreenHeaderProps = {
   title: string;
   action?: ReactNode;
+  left?: ReactNode;
+  right?: ReactNode;
 };
 
-export function ScreenHeader({ title, action }: ScreenHeaderProps) {
+export function ScreenHeader({ title, action, left, right }: ScreenHeaderProps) {
   const theme = useTheme();
+  const rightContent = right ?? action;
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
-      {action && <View style={styles.action}>{action}</View>}
+      {left ? <View style={styles.left}>{left}</View> : null}
+      <Text style={[styles.title, { color: theme.text }, left ? styles.titleWithLeft : undefined]}>
+        {title}
+      </Text>
+      {rightContent ? <View style={styles.action}>{rightContent}</View> : null}
     </View>
   );
 }
@@ -32,6 +38,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: typography.fontSize["3xl"],
     fontWeight: "bold",
+  },
+  left: {
+    flexShrink: 0,
+    marginRight: 12,
+  },
+  titleWithLeft: {
+    flex: 1,
   },
   action: {
     flexShrink: 0,

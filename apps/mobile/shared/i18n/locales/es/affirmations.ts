@@ -7,6 +7,7 @@ const affirmations = {
   addFavorite: "Agregar a favoritos",
   share: "Compartir afirmacion",
   copy: "Copiar afirmacion",
+  defaultCategory: "Afirmación",
   noAffirmations: "No hay afirmaciones disponibles. Agrega categorías para empezar.",
   // Surfaces
   surfacesTitle: "Donde ver tu afirmacion",

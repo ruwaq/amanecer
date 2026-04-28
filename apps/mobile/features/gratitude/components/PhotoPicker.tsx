@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import * as Haptics from "expo-haptics";
+import { useTranslation } from "react-i18next";
 
 import { withOpacity } from "@amanecer/shared-utils";
 
@@ -26,6 +27,8 @@ type PhotoPickerProps = {
 
 export function PhotoPicker({ photoUris, onPhotosChange }: PhotoPickerProps) {
   const theme = useTheme();
+  const { t } = useTranslation("gratitude");
+  const { t: tc } = useTranslation("common");
   const [previewUri, setPreviewUri] = useState<string | null>(null);
 
   const canAddMore = photoUris.length < MAX_PHOTOS;
@@ -34,9 +37,9 @@ export function PhotoPicker({ photoUris, onPhotosChange }: PhotoPickerProps) {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== "granted") {
       Alert.alert(
-        "Permiso necesario",
-        "Necesitamos acceso a la camara para tomar fotos.",
-        [{ text: "Entendido" }],
+        t("cameraPermissionTitle"),
+        t("cameraPermissionMessage"),
+        [{ text: t("understood") }],
       );
       return false;
     }
@@ -48,9 +51,9 @@ export function PhotoPicker({ photoUris, onPhotosChange }: PhotoPickerProps) {
       await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
       Alert.alert(
-        "Permiso necesario",
-        "Necesitamos acceso a tu galeria para seleccionar fotos.",
-        [{ text: "Entendido" }],
+        t("galleryPermissionTitle"),
+        t("galleryPermissionMessage"),
+        [{ text: t("understood") }],
       );
       return false;
     }
@@ -70,11 +73,11 @@ export function PhotoPicker({ photoUris, onPhotosChange }: PhotoPickerProps) {
       });
 
       if (!result.canceled && result.assets[0]) {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onPhotosChange([...photoUris, result.assets[0].uri]);
       }
     } catch {
-      Alert.alert("Error", "No se pudo tomar la foto. Intenta de nuevo.");
+      Alert.alert(tc("error"), t("photoError"));
     }
   };
 
@@ -91,25 +94,18 @@ export function PhotoPicker({ photoUris, onPhotosChange }: PhotoPickerProps) {
       });
 
       if (!result.canceled && result.assets[0]) {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onPhotosChange([...photoUris, result.assets[0].uri]);
       }
     } catch {
-      Alert.alert(
-        "Error",
-        "No se pudo seleccionar la foto. Intenta de nuevo.",
-      );
+      Alert.alert(tc("error"), t("galleryError"));
     }
   };
 
   const handleRemovePhoto = (index: number) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const updated = photoUris.filter((_, i) => i !== index);
     onPhotosChange(updated);
-  };
-
-  const handlePreview = (uri: string) => {
-    setPreviewUri(uri);
   };
 
   return (
@@ -120,9 +116,9 @@ export function PhotoPicker({ photoUris, onPhotosChange }: PhotoPickerProps) {
           {photoUris.map((uri, index) => (
             <View key={uri} style={styles.thumbnailWrapper}>
               <Pressable
-                onPress={() => handlePreview(uri)}
+                onPress={() => setPreviewUri(uri)}
                 accessibilityRole="button"
-                accessibilityLabel={`Ver foto ${index + 1}`}
+                accessibilityLabel={t("viewPhoto", { index: index + 1 })}
               >
                 <Image
                   source={{ uri }}
@@ -139,7 +135,7 @@ export function PhotoPicker({ photoUris, onPhotosChange }: PhotoPickerProps) {
                   { backgroundColor: theme.background },
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel={`Eliminar foto ${index + 1}`}
+                accessibilityLabel={t("removePhoto", { index: index + 1 })}
               >
                 <Ionicons name="close-circle" size={22} color={theme.text} />
               </Pressable>
@@ -163,11 +159,11 @@ export function PhotoPicker({ photoUris, onPhotosChange }: PhotoPickerProps) {
               { backgroundColor: withOpacity(theme.primary, 0.1) },
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Tomar foto con camara"
+            accessibilityLabel={t("openCamera")}
           >
             <Ionicons name="camera-outline" size={22} color={theme.primary} />
             <Text style={[styles.addButtonText, { color: theme.primary }]}>
-              Camara
+              {t("camera")}
             </Text>
           </Pressable>
           <Pressable
@@ -177,11 +173,11 @@ export function PhotoPicker({ photoUris, onPhotosChange }: PhotoPickerProps) {
               { backgroundColor: withOpacity(theme.accent, 0.1) },
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Seleccionar de galeria"
+            accessibilityLabel={t("openGallery")}
           >
             <Ionicons name="images-outline" size={22} color={theme.accent} />
             <Text style={[styles.addButtonText, { color: theme.accent }]}>
-              Galeria
+              {t("gallery")}
             </Text>
           </Pressable>
         </View>
@@ -190,7 +186,7 @@ export function PhotoPicker({ photoUris, onPhotosChange }: PhotoPickerProps) {
       {/* Counter */}
       {photoUris.length > 0 && (
         <Text style={[styles.counter, { color: theme.textTertiary }]}>
-          {photoUris.length}/{MAX_PHOTOS} fotos
+          {t("photoCount", { count: photoUris.length, max: MAX_PHOTOS })}
         </Text>
       )}
 
@@ -206,7 +202,7 @@ export function PhotoPicker({ photoUris, onPhotosChange }: PhotoPickerProps) {
             onPress={() => setPreviewUri(null)}
             style={styles.modalCloseArea}
             accessibilityRole="button"
-            accessibilityLabel="Cerrar vista previa"
+            accessibilityLabel={t("closePreview")}
           >
             <View style={styles.modalCloseButton}>
               <Ionicons name="close" size={28} color="#FFFFFF" />
@@ -261,6 +257,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 12,
     borderRadius: 10,
+    minHeight: 44,
   },
   addButtonText: {
     fontSize: 14,

@@ -90,7 +90,7 @@ export default function ReportScreen() {
   }, [id]);
 
   const toggleTag = useCallback((tagId: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setSelectedTags((prev) =>
       prev.includes(tagId)
         ? prev.filter((t) => t !== tagId)
@@ -99,7 +99,7 @@ export default function ReportScreen() {
   }, []);
 
   const handleSave = useCallback(async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (id) {
       await sleepTrackingService.updateSessionTags(id, selectedTags);
     }

@@ -1,12 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useScreenProtection } from "../../shared/hooks/useScreenProtection";
 import {
   ActivityIndicator,
+  FlatList,
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -24,13 +25,20 @@ import { useTheme } from "../../shared/theme/ThemeProvider";
 // Default user ID until auth is implemented
 const DEFAULT_USER_ID = "local-user";
 
+type ChatMessage = {
+  id: string;
+  role: "user" | "assistant" | "system";
+  content: string;
+};
+
 export default function AiCoachScreen() {
+  useScreenProtection();
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation("profile");
   const { t: tc } = useTranslation("common");
   const insets = useSafeAreaInsets();
-  const scrollRef = useRef<ScrollView>(null);
+  const listRef = useRef<FlatList<ChatMessage>>(null);
   const [input, setInput] = useState("");
 
   const messages = useCoachStore((s) => s.messages);
@@ -46,20 +54,66 @@ export default function AiCoachScreen() {
 
   // Scroll to bottom when messages change
   useEffect(() => {
+    if (messages.length === 0) return;
     const timer = setTimeout(() => {
-      scrollRef.current?.scrollToEnd({ animated: true });
+      listRef.current?.scrollToEnd({ animated: true });
     }, 100);
     return () => clearTimeout(timer);
   }, [messages.length]);
 
   const handleSend = useCallback(() => {
     if (!input.trim() || isSending) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     const text = input.trim();
     setInput("");
     void sendMessage(DEFAULT_USER_ID, text);
   }, [input, isSending, sendMessage]);
+
+  const renderMessage = useCallback(
+    ({ item: msg }: { item: ChatMessage }) => {
+      const isUser = msg.role === "user";
+      return (
+        <View
+          style={[
+            styles.messageBubble,
+            isUser ? styles.userBubble : styles.assistantBubble,
+            {
+              backgroundColor: isUser
+                ? theme.primary
+                : theme.surfaceVariant,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.messageText,
+              {
+                color: isUser ? theme.primaryText : theme.text,
+              },
+            ]}
+          >
+            {msg.content}
+          </Text>
+        </View>
+      );
+    },
+    [theme.primary, theme.surfaceVariant, theme.primaryText, theme.text],
+  );
+
+  const keyExtractor = useCallback((msg: ChatMessage) => msg.id, []);
+
+  const listFooter = isSending ? (
+    <View
+      style={[
+        styles.messageBubble,
+        styles.assistantBubble,
+        { backgroundColor: theme.surfaceVariant },
+      ]}
+    >
+      <ActivityIndicator size="small" color={theme.textSecondary} />
+    </View>
+  ) : null;
 
   return (
     <KeyboardAvoidingView
@@ -107,52 +161,19 @@ export default function AiCoachScreen() {
           </Text>
         </View>
       ) : (
-        <ScrollView
-          ref={scrollRef}
+        <FlatList
+          ref={listRef}
+          data={messages as ChatMessage[]}
+          renderItem={renderMessage}
+          keyExtractor={keyExtractor}
           style={styles.messages}
           contentContainerStyle={styles.messagesContent}
           showsVerticalScrollIndicator={false}
-        >
-          {messages.map((msg) => {
-            const isUser = msg.role === "user";
-            return (
-              <View
-                key={msg.id}
-                style={[
-                  styles.messageBubble,
-                  isUser ? styles.userBubble : styles.assistantBubble,
-                  {
-                    backgroundColor: isUser
-                      ? theme.primary
-                      : theme.surfaceVariant,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.messageText,
-                    {
-                      color: isUser ? theme.primaryText : theme.text,
-                    },
-                  ]}
-                >
-                  {msg.content}
-                </Text>
-              </View>
-            );
-          })}
-          {isSending && (
-            <View
-              style={[
-                styles.messageBubble,
-                styles.assistantBubble,
-                { backgroundColor: theme.surfaceVariant },
-              ]}
-            >
-              <ActivityIndicator size="small" color={theme.textSecondary} />
-            </View>
-          )}
-        </ScrollView>
+          ListFooterComponent={listFooter}
+          initialNumToRender={20}
+          maxToRenderPerBatch={15}
+          windowSize={10}
+        />
       )}
 
       {/* Input */}

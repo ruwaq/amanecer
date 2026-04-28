@@ -35,6 +35,9 @@ const common = {
     great: "Genial",
   },
   moodAccessibility: "{{label}}, nivel {{level}} de 5",
+  moodHint: "Toca dos veces para seleccionar este animo",
+  switchHint: "Toca dos veces para activar o desactivar",
+  dayToggleHint: "Toca dos veces para activar o desactivar este dia",
   // Days pattern labels
   daysOnce: "Una vez",
   daysEveryDay: "Todos los dias",
@@ -44,6 +47,7 @@ const common = {
   tabSleep: "Sueno",
   tabAffirm: "Afirmaciones",
   tabGratitude: "Gratitud",
+  tabHabits: "Habitos",
   tabProfile: "Perfil",
   // Points
   pts: "pts",

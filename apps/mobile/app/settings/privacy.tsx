@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { withOpacity } from "@amanecer/shared-utils";
 
@@ -17,7 +18,7 @@ function PrivacyItem({ icon, title, description }: PrivacyItemProps) {
   return (
     <View style={styles.item}>
       <View style={[styles.iconWrap, { backgroundColor: withOpacity(theme.primary, 0.08) }]}>
-        <Ionicons name={icon} size={20} color={theme.primary} />
+        <Ionicons name={icon} size={20} color={theme.primary} importantForAccessibility="no" />
       </View>
       <View style={styles.itemText}>
         <Text style={[styles.itemTitle, { color: theme.text }]}>{title}</Text>
@@ -30,6 +31,8 @@ function PrivacyItem({ icon, title, description }: PrivacyItemProps) {
 export default function PrivacyScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { t } = useTranslation("profile");
+  const { t: tc } = useTranslation("common");
 
   return (
     <ScrollView
@@ -37,44 +40,44 @@ export default function PrivacyScreen() {
       contentContainerStyle={styles.content}
     >
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Volver">
+        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={tc("back")}>
           <Ionicons name="arrow-back" size={24} color={theme.text} />
         </Pressable>
-        <Text style={[styles.title, { color: theme.text }]}>Privacidad</Text>
+        <Text style={[styles.title, { color: theme.text }]}>{t("privacy")}</Text>
         <View style={{ width: 24 }} />
       </View>
 
       <View style={[styles.banner, { backgroundColor: withOpacity(theme.primary, 0.08) }]}>
-        <Ionicons name="shield-checkmark" size={32} color={theme.primary} />
+        <Ionicons name="shield-checkmark" size={32} color={theme.primary} importantForAccessibility="no" />
         <Text style={[styles.bannerText, { color: theme.text }]}>
-          Tus datos nunca salen de tu dispositivo
+          {t("privacyBanner")}
         </Text>
       </View>
 
       <PrivacyItem
         icon="phone-portrait-outline"
-        title="Almacenamiento local"
-        description="Todos tus datos se guardan en tu telefono. Diario, sesiones de sueno, afirmaciones y preferencias permanecen en el dispositivo."
+        title={t("privacyLocalTitle")}
+        description={t("privacyLocalDesc")}
       />
       <PrivacyItem
         icon="lock-closed-outline"
-        title="Cifrado MMKV"
-        description="Tus preferencias se almacenan con cifrado AES en MMKV. Nadie puede leerlas sin la clave de la app."
+        title={t("privacyEncryptionTitle")}
+        description={t("privacyEncryptionDesc")}
       />
       <PrivacyItem
         icon="server-outline"
-        title="Base de datos SQLite"
-        description="Tus registros de sueno, entradas de gratitud y afirmaciones se guardan en una base de datos SQLite local."
+        title={t("privacyDbTitle")}
+        description={t("privacyDbDesc")}
       />
       <PrivacyItem
         icon="cloud-offline-outline"
-        title="Sin servidores externos"
-        description="Amanecer no envia datos a ningun servidor. No hay analytics, no hay tracking, no hay anuncios."
+        title={t("privacyNoServersTitle")}
+        description={t("privacyNoServersDesc")}
       />
       <PrivacyItem
         icon="eye-off-outline"
-        title="Sin acceso a internet"
-        description="La app funciona completamente offline. No necesita conexion a internet para ninguna funcionalidad."
+        title={t("privacyOfflineTitle")}
+        description={t("privacyOfflineDesc")}
       />
     </ScrollView>
   );

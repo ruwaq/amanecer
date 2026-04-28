@@ -1,5 +1,20 @@
-// Analytics service — console logging in dev, no-op in production.
-// Ready to swap in PostHog by replacing the trackEvent implementation.
+// Analytics service — PostHog in production, console in dev.
+import PostHog from "posthog-react-native";
+
+let posthog: PostHog | null = null;
+
+function initAnalytics(): void {
+  if (__DEV__) return;
+
+  const apiKey = process.env.EXPO_PUBLIC_POSTHOG_KEY;
+  if (!apiKey) return;
+
+  posthog = new PostHog(apiKey, {
+    host:
+      process.env.EXPO_PUBLIC_POSTHOG_HOST ?? "https://us.i.posthog.com",
+    enableSessionReplay: false,
+  });
+}
 
 const AnalyticsEvent = {
   // Alarm
@@ -45,10 +60,7 @@ function trackEvent(
     console.log(`[Analytics] ${name}`, properties ?? "");
     return;
   }
-
-  // Production: no-op until PostHog is integrated.
-  // Replace this block with:
-  //   posthog.capture(name, properties);
+  posthog?.capture(name, properties);
 }
 
 function identify(userId: string, traits?: EventProperties): void {
@@ -57,10 +69,7 @@ function identify(userId: string, traits?: EventProperties): void {
     console.log(`[Analytics] identify: ${userId}`, traits ?? "");
     return;
   }
-
-  // Production: no-op until PostHog is integrated.
-  // Replace this block with:
-  //   posthog.identify(userId, traits);
+  posthog?.identify(userId, traits);
 }
 
 function reset(): void {
@@ -69,12 +78,9 @@ function reset(): void {
     console.log("[Analytics] reset");
     return;
   }
-
-  // Production: no-op until PostHog is integrated.
-  // Replace this block with:
-  //   posthog.reset();
+  posthog?.reset();
 }
 
 export { AnalyticsEvent };
 export type { AnalyticsEventName, EventProperties };
-export const analyticsService = { trackEvent, identify, reset };
+export const analyticsService = { initAnalytics, trackEvent, identify, reset };

@@ -34,7 +34,7 @@ export default function ChronotypeScreen() {
   const [selected, setSelected] = useState<Chronotype | null>(null);
 
   const handleSelect = (value: Chronotype) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setSelected(value);
   };
 

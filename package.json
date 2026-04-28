@@ -1,9 +1,10 @@
 {
   "name": "amanecer",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Smart alarm + affirmations + gratitude wellness app",
   "scripts": {
+    "postinstall": "fix-node-shebangs .",
     "dev": "pnpm --filter @amanecer/mobile exec expo start",
     "lint": "pnpm exec oxlint",
     "typecheck": "pnpm --filter @amanecer/mobile exec tsc --noEmit",

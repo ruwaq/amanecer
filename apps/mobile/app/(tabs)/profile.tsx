@@ -62,17 +62,19 @@ function SettingRow({
       >
         <Ionicons name={icon} size={20} color={theme.primary} />
       </View>
-      <Text style={[styles.settingLabel, { color: theme.text }]}>{label}</Text>
+      <Text style={[styles.settingLabel, { color: theme.text }]} importantForAccessibility={isSwitch ? "no" : "auto"}>{label}</Text>
       {isSwitch ? (
         <Switch
           value={switchValue}
           onValueChange={(v) => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             onSwitchChange?.(v);
           }}
           trackColor={{ false: theme.surfaceVariant, true: withOpacity(theme.primary, 0.38) }}
           thumbColor={switchValue ? theme.primary : theme.textTertiary}
+          accessibilityRole="switch"
           accessibilityLabel={label}
+          accessibilityState={{ checked: switchValue }}
         />
       ) : (
         <View style={styles.settingRight}>
@@ -82,7 +84,7 @@ function SettingRow({
             </Text>
           ) : null}
           {showChevron && onPress ? (
-            <Ionicons name="chevron-forward" size={18} color={theme.textTertiary} />
+            <Ionicons name="chevron-forward" size={18} color={theme.textTertiary} importantForAccessibility="no" />
           ) : null}
         </View>
       )}
@@ -111,6 +113,13 @@ const GRATITUDE_LABELS: Record<string, string> = {
   tue_thu_sat: "gratitudeTueThuSat",
   every_day: "gratitudeEveryDay",
   twice_week: "gratitudeTwiceWeek",
+};
+
+const AFFIRM_FREQ_LABELS: Record<string, string> = {
+  "1_per_day": "affirmFreq1",
+  "2_per_day": "affirmFreq2",
+  "3_per_day": "affirmFreq3",
+  off: "affirmFreqOff",
 };
 
 export default function ProfileScreen() {
@@ -145,6 +154,12 @@ function ProfileScreenContent() {
   // FIX 5: Gratitude days state
   const [gratitudeDays, setGratitudeDays] = useState(() => Preferences.getGratitudeDays());
 
+  // Affirmation notification frequency
+  const [affirmFreq, setAffirmFreq] = useState(() => Preferences.getAffirmationFrequency());
+
+  // App lock
+  const [appLockEnabled, setAppLockEnabled] = useState(() => Preferences.getAppLockEnabled());
+
   // FIX 2: Detected timezone
   const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -162,6 +177,28 @@ function ProfileScreenContent() {
     setAiCoach(enabled);
     Preferences.setAiCoachEnabled(enabled);
   }, []);
+
+  const handleAppLockChange = useCallback(async (enabled: boolean) => {
+    if (enabled) {
+      // Verify biometric is available before enabling
+      const LocalAuth = await import("expo-local-authentication");
+      const compatible = await LocalAuth.hasHardwareAsync();
+      const enrolled = await LocalAuth.isEnrolledAsync();
+      if (!compatible || !enrolled) {
+        Alert.alert(t("appLock"), t("biometricNotAvailable"));
+        return;
+      }
+      // Verify identity before enabling
+      const result = await LocalAuth.authenticateAsync({
+        promptMessage: t("appLockVerify"),
+        fallbackLabel: "PIN",
+      });
+      if (!result.success) return;
+    }
+    setAppLockEnabled(enabled);
+    Preferences.setAppLockEnabled(enabled);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }, [t]);
 
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(true);
@@ -194,14 +231,14 @@ function ProfileScreenContent() {
   const currentLanguage = i18n.language === "en" ? t("languageEnglish") : t("languageSpanish");
 
   const handleLanguageToggle = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const nextLang = i18n.language === "es" ? "en" : "es";
     void i18n.changeLanguage(nextLang);
   };
 
   // FIX 1: Chronotype selector
   const handleChronotypePress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     Alert.alert(t("selectChronotype"), undefined, [
       {
         text: t("chronotypeEarlyBird"),
@@ -232,7 +269,7 @@ function ProfileScreenContent() {
 
   // FIX 3: Bedtime reminder selector
   const handleBedtimeReminderPress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const options = ["21:00", "21:30", "22:00", "22:30", "23:00", "23:30"];
     Alert.alert(t("selectBedtimeReminder"), undefined, [
       ...options.map((time) => ({
@@ -249,7 +286,7 @@ function ProfileScreenContent() {
 
   // FIX 4: Morning affirmation delay selector
   const handleMorningDelayPress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const options: Array<{ key: string; label: string }> = [
       { key: "on_wake", label: t("delayOnWake") },
       { key: "15min", label: t("delay15min") },
@@ -271,7 +308,7 @@ function ProfileScreenContent() {
 
   // FIX 5: Gratitude days selector
   const handleGratitudeDaysPress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const options: Array<{ key: string; label: string }> = [
       { key: "mon_wed_fri", label: t("gratitudeMonWedFri") },
       { key: "tue_thu_sat", label: t("gratitudeTueThuSat") },
@@ -291,9 +328,30 @@ function ProfileScreenContent() {
     ]);
   };
 
+  const handleAffirmFreqPress = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const options: Array<{ key: string; label: string }> = [
+      { key: "1_per_day", label: t("affirmFreq1") },
+      { key: "2_per_day", label: t("affirmFreq2") },
+      { key: "3_per_day", label: t("affirmFreq3") },
+      { key: "off", label: t("affirmFreqOff") },
+    ];
+    Alert.alert(t("selectAffirmFreq"), undefined, [
+      ...options.map((opt) => ({
+        text: opt.label,
+        onPress: () => {
+          setAffirmFreq(opt.key);
+          Preferences.setAffirmationFrequency(opt.key);
+          void notificationService.rescheduleAll();
+        },
+      })),
+      { text: t("cancel"), style: "cancel" as const },
+    ]);
+  };
+
   // FIX 7: Export data handler
   const handleExportData = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     try {
       await exportAllData();
     } catch {
@@ -303,19 +361,29 @@ function ProfileScreenContent() {
 
   // FIX 8: Delete account handler
   const handleDeleteAccount = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     Alert.alert(t("deleteAccountTitle"), t("deleteAccountMessage"), [
       { text: t("cancel"), style: "cancel" },
       {
         text: t("deleteAccountConfirm"),
         style: "destructive",
-        onPress: async () => {
-          try {
-            await deleteAllData();
-            router.replace("/(onboarding)/welcome");
-          } catch {
-            // Silent failure — the app may need a restart
-          }
+        onPress: () => {
+          // Second confirmation (required by Apple/Google guidelines)
+          Alert.alert(t("deleteAccountFinalTitle"), t("deleteAccountFinalMessage"), [
+            { text: t("cancel"), style: "cancel" },
+            {
+              text: t("deleteAccountConfirm"),
+              style: "destructive",
+              onPress: async () => {
+                try {
+                  await deleteAllData();
+                  router.replace("/(onboarding)/welcome");
+                } catch {
+                  Alert.alert(t("error"), t("deleteAccountError"));
+                }
+              },
+            },
+          ]);
         },
       },
     ]);
@@ -325,6 +393,7 @@ function ProfileScreenContent() {
   const chronotypeLabel = t(CHRONOTYPE_LABELS[chronotype] ?? "chronotypeIntermediate");
   const morningDelayLabel = t(DELAY_LABELS[morningDelay] ?? "delay15min");
   const gratitudeDaysLabel = t(GRATITUDE_LABELS[gratitudeDays] ?? "gratitudeTueThuSat");
+  const affirmFreqLabel = t(AFFIRM_FREQ_LABELS[affirmFreq] ?? "affirmFreq2");
 
   return (
     <ScreenContainer>
@@ -348,6 +417,7 @@ function ProfileScreenContent() {
             { value: formatStatValue(stats?.avgSleepScore), label: t("statAvgScore"), icon: "star" as const },
             { value: formatStatValue(stats?.totalAffirmationsViewed), label: t("statAffirmations"), icon: "sunny" as const },
             { value: formatStatValue(stats?.totalGratitudeEntries), label: t("statGratitudes"), icon: "heart" as const },
+            { value: formatStatValue(stats?.totalHabitCompletions), label: t("statHabits"), icon: "checkmark-circle" as const },
           ].map((stat) => (
             <Card key={stat.label} style={styles.statCard}>
               <Ionicons name={stat.icon} size={18} color={theme.primary} />
@@ -369,7 +439,7 @@ function ProfileScreenContent() {
           label={t("theme")}
           value={themeMode === "auto" ? t("themeAuto") : themeMode === "dark" ? t("themeDark") : t("themeLight")}
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             const modes = ["auto", "light", "dark"] as const;
             const idx = modes.indexOf(themeMode);
             const next = modes[(idx + 1) % modes.length] ?? "auto";
@@ -399,12 +469,17 @@ function ProfileScreenContent() {
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
         {/* FIX 5: Gratitude days — opens Alert */}
         <SettingRow icon="heart-outline" label={t("gratitudeReminder")} value={gratitudeDaysLabel} onPress={handleGratitudeDaysPress} />
+        <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
+        {/* Affirmation notification frequency */}
+        <SettingRow icon="sparkles-outline" label={t("affirmNotifications")} value={affirmFreqLabel} onPress={handleAffirmFreqPress} />
       </Card>
 
       {/* AI & Privacy */}
       <SectionTitle title={t("aiAndPrivacy")} />
       <Card style={styles.settingsCard}>
         <SettingRow icon="sparkles-outline" label={t("aiCoach")} isSwitch switchValue={aiCoach} onSwitchChange={handleAiCoachChange} />
+        <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
+        <SettingRow icon="lock-closed-outline" label={t("appLock")} isSwitch switchValue={appLockEnabled} onSwitchChange={handleAppLockChange} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
         {/* FIX 6: Privacy — navigates to settings screen */}
         <SettingRow icon="shield-checkmark-outline" label={t("privacy")} onPress={() => router.push("/settings/privacy")} />
@@ -420,7 +495,7 @@ function ProfileScreenContent() {
       <SectionTitle title={t("about")} />
       <Card style={styles.settingsCard}>
         {/* FIX 11: Version row — no chevron, informational */}
-        <SettingRow icon="information-circle-outline" label={t("version")} value="0.1.0" showChevron={false} />
+        <SettingRow icon="information-circle-outline" label={t("version")} value="1.0.0" showChevron={false} />
         <View style={[styles.divider, { backgroundColor: theme.borderLight }]} />
         {/* FIX 9: Licenses — navigates to settings screen */}
         <SettingRow icon="document-text-outline" label={t("licenses")} onPress={() => router.push("/settings/licenses")} />

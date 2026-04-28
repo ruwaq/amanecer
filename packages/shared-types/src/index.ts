@@ -40,6 +40,7 @@ export type SleepAudioEvent = {
 
 // Alarm types
 export type CaptchaType =
+  | "swipe"
   | "affirmation_write"
   | "affirmation_speak"
   | "math"
@@ -63,6 +64,7 @@ export type Alarm = {
   gradualVolumeMinutes: number;
   snoozeDuration: number; // minutes
   maxSnoozes: number;
+  maxVolume: number; // 0.0-1.0
   createdAt: Date;
   updatedAt: Date;
 };
@@ -148,7 +150,7 @@ export type MoodRecord = {
 export type Streak = {
   id: string;
   userId: string;
-  feature: "sleep" | "affirmation" | "gratitude" | "meditation";
+  feature: "sleep" | "affirmation" | "gratitude" | "meditation" | "habit";
   currentDays: number;
   longestDays: number;
   lastActiveDate: string; // YYYY-MM-DD
@@ -172,6 +174,42 @@ export type AiMessage = {
   conversationId: string;
   role: "user" | "assistant";
   content: string;
+  createdAt: Date;
+};
+
+// Habit types
+export type HabitFrequency = "daily" | "weekdays" | "weekends" | "custom";
+
+export type Habit = {
+  id: string;
+  userId: string;
+  name: string;
+  description: string | null;
+  icon: string;
+  color: string;
+  frequency: HabitFrequency;
+  customDays: number[]; // 0=Sun..6=Sat
+  targetPerDay: number;
+  reminderEnabled: boolean;
+  reminderHour: number;
+  reminderMinute: number;
+  streakDays: number;
+  longestStreak: number;
+  totalCompletions: number;
+  isArchived: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt: Date | null;
+  syncedAt: Date | null;
+};
+
+export type HabitCompletion = {
+  id: string;
+  habitId: string;
+  userId: string;
+  completedAt: Date;
+  count: number;
+  note: string | null;
   createdAt: Date;
 };
 

@@ -22,7 +22,7 @@ module.exports = {
     "id", "userId", "hour", "minute", "enabled", "label",
     "daysOfWeek", "soundUri", "vibrate", "captchaType",
     "smartWakeWindow", "gradualVolume", "gradualVolumeMinutes",
-    "snoozeDuration", "maxSnoozes", "nextTriggerAt", "createdAt", "updatedAt",
+    "snoozeDuration", "maxSnoozes", "maxVolume", "nextTriggerAt", "createdAt", "updatedAt",
   ]),
   affirmationCategories: mockTable("affirmation_categories", [
     "id", "name", "icon", "color", "sortOrder",
@@ -48,8 +48,22 @@ module.exports = {
     "lastActiveDate", "gardenLevel", "gardenStage",
     "graceDaysUsed", "maxGraceDays", "createdAt", "updatedAt",
   ]),
-  aiConversations: mockTable("ai_conversations", ["id", "userId"]),
-  aiMessages: mockTable("ai_messages", ["id", "conversationId"]),
+  habits: mockTable("habits", [
+    "id", "userId", "name", "description", "icon", "color",
+    "frequency", "customDays", "targetPerDay",
+    "reminderEnabled", "reminderHour", "reminderMinute",
+    "streakDays", "longestStreak", "totalCompletions",
+    "isArchived", "createdAt", "updatedAt", "deletedAt", "syncedAt",
+  ]),
+  habitCompletions: mockTable("habit_completions", [
+    "id", "habitId", "userId", "completedAt", "count", "note", "createdAt",
+  ]),
+  aiConversations: mockTable("ai_conversations", [
+    "id", "userId", "topic", "createdAt", "updatedAt",
+  ]),
+  aiMessages: mockTable("ai_messages", [
+    "id", "conversationId", "role", "content", "createdAt",
+  ]),
   tags: mockTable("tags", ["id", "userId", "name"]),
   achievements: mockTable("achievements", ["id", "name"]),
   userAchievements: mockTable("user_achievements", ["id", "userId"]),

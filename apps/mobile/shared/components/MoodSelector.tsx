@@ -28,7 +28,7 @@ export function MoodSelector({ selected, onSelect }: MoodSelectorProps) {
   }));
 
   const handleSelect = (level: number) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     onSelect(level);
   };
 
@@ -43,6 +43,7 @@ export function MoodSelector({ selected, onSelect }: MoodSelectorProps) {
             accessibilityRole="button"
             accessibilityLabel={t("moodAccessibility", { label: mood.label, level: mood.level })}
             accessibilityState={{ selected: isSelected }}
+            accessibilityHint={t("moodHint")}
             style={[
               styles.mood,
               {

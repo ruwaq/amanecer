@@ -279,12 +279,26 @@ function computeConsistency(
   return "new";
 }
 
+const PATTERNS_CACHE_TTL = 60 * 60 * 1000; // 1 hour
+let patternsCache: SleepPattern[] | null = null;
+let patternsCacheTimestamp = 0;
+
+/** Invalidate sleep patterns cache (call after new session is saved) */
+export function invalidatePatternsCache(): void {
+  patternsCache = null;
+  patternsCacheTimestamp = 0;
+}
+
 /**
  * Detect patterns in sleep data by analyzing tag correlations.
  * Groups sleep sessions by notes (as tags proxy), compares scores.
  * Only includes patterns with 3+ data points.
+ * Results cached for 1 hour.
  */
 export async function detectSleepPatterns(): Promise<SleepPattern[]> {
+  if (patternsCache && Date.now() - patternsCacheTimestamp < PATTERNS_CACHE_TTL) {
+    return patternsCache;
+  }
   // Get all completed sessions with scores and notes
   const allSessions = await db
     .select({
@@ -393,6 +407,9 @@ export async function detectSleepPatterns(): Promise<SleepPattern[]> {
       Math.abs(b.avgScoreWith - b.avgScoreWithout) -
       Math.abs(a.avgScoreWith - a.avgScoreWithout),
   );
+
+  patternsCache = patterns;
+  patternsCacheTimestamp = Date.now();
 
   return patterns;
 }

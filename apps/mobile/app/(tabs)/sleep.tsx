@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
@@ -45,6 +45,13 @@ function SleepScreenContent() {
     void init();
   }, [init]);
 
+  // Refresh data when tab gains focus
+  useFocusEffect(
+    useCallback(() => {
+      void init();
+    }, [init]),
+  );
+
   const handleStartTracking = () => {
     router.push("/sleep/tracking");
   };
@@ -71,7 +78,26 @@ function SleepScreenContent() {
     return `${d}/${m}`;
   };
 
-  const dayLabels = tc("dayLabels", { returnObjects: true }) as string[];
+  const dayLabels = useMemo(
+    () => (tc("dayLabels", { returnObjects: true }) as string[] | undefined) ?? [],
+    [tc],
+  );
+
+  const trackColor = useMemo(
+    () => ({ false: theme.surfaceVariant, true: withOpacity(theme.primary, 0.38) }),
+    [theme.surfaceVariant, theme.primary],
+  );
+
+  const INITIAL_SESSIONS = 10;
+  const [sessionsLimit, setSessionsLimit] = useState(INITIAL_SESSIONS);
+  const displaySessions = useMemo(
+    () => sessions.slice(0, sessionsLimit),
+    [sessions, sessionsLimit],
+  );
+  const hasMoreSessions = sessions.length > sessionsLimit;
+  const handleShowMore = useCallback(() => {
+    setSessionsLimit((prev) => prev + INITIAL_SESSIONS);
+  }, []);
 
   if (isLoading) {
     return (
@@ -114,7 +140,7 @@ function SleepScreenContent() {
             {formatTime(nextAlarm.hour, nextAlarm.minute)}
           </Text>
           <View style={styles.nextDetails}>
-            <Ionicons name="sunny-outline" size={16} color={theme.textSecondary} />
+            <Ionicons name="sunny-outline" size={16} color={theme.textSecondary} importantForAccessibility="no" />
             <Text style={[styles.nextDetailText, { color: theme.textSecondary }]}>
               {t("smartAlarmDetail", { minutes: nextAlarm.smartWakeWindow })}
             </Text>
@@ -215,7 +241,7 @@ function SleepScreenContent() {
               <Switch
                 value={alarm.enabled}
                 onValueChange={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   const willEnable = !alarm.enabled;
                   void toggleAlarm(alarm.id).then(() => {
                     if (willEnable) {
@@ -228,11 +254,13 @@ function SleepScreenContent() {
                         alarm.id,
                       );
                     }
-                  });
+                  }).catch(() => { /* handled by store */ });
                 }}
-                trackColor={{ false: theme.surfaceVariant, true: withOpacity(theme.primary, 0.38) }}
+                trackColor={trackColor}
                 thumbColor={alarm.enabled ? theme.primary : theme.textTertiary}
+                accessibilityRole="switch"
                 accessibilityLabel={t("alarmAccessibility", { time: alarm.label, label: alarm.label, status: alarm.enabled ? tc("enabled") : tc("disabled") })}
+                accessibilityState={{ checked: alarm.enabled }}
               />
             </View>
 
@@ -272,9 +300,7 @@ function SleepScreenContent() {
             <View style={styles.captchaRow}>
               <Ionicons name="lock-closed-outline" size={14} color={theme.textTertiary} />
               <Text style={[styles.captchaText, { color: theme.textTertiary }]}>
-                {alarm.captchaType === "affirmation_write"
-                  ? t("captchaWrite")
-                  : t("captchaSpeak")}
+                {t(`captcha_${alarm.captchaType}`)}
               </Text>
             </View>
           </Card>
@@ -292,7 +318,7 @@ function SleepScreenContent() {
           </Text>
         </Card>
       ) : (
-        sessions.map((session) => (
+        displaySessions.map((session) => (
           <Pressable
             key={session.id}
             onPress={() => router.push(`/sleep/report/${session.id}`)}
@@ -328,11 +354,24 @@ function SleepScreenContent() {
                   name="chevron-forward"
                   size={18}
                   color={theme.textTertiary}
+                  importantForAccessibility="no"
                 />
               </View>
             </Card>
           </Pressable>
         ))
+      )}
+      {hasMoreSessions && (
+        <Pressable
+          onPress={handleShowMore}
+          accessibilityRole="button"
+          accessibilityLabel={t("showMore")}
+          style={[styles.showMoreButton, { borderColor: theme.border }]}
+        >
+          <Text style={[styles.showMoreText, { color: theme.primary }]}>
+            {t("showMore")}
+          </Text>
+        </Pressable>
       )}
     </ScreenContainer>
   );
@@ -435,8 +474,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   dayBadge: {
-    width: 34,
-    height: 34,
+    minWidth: 34,
+    minHeight: 44,
     borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
@@ -498,5 +537,17 @@ const styles = StyleSheet.create({
   sessionScoreUnit: {
     fontSize: 12,
     marginLeft: 2,
+  },
+  showMoreButton: {
+    alignItems: "center",
+    paddingVertical: 14,
+    borderWidth: 1,
+    borderRadius: 12,
+    marginTop: 4,
+    marginBottom: 16,
+  },
+  showMoreText: {
+    fontSize: 15,
+    fontWeight: "600",
   },
 });

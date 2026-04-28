@@ -35,7 +35,7 @@ export default function GoalsScreen() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const handleToggle = (id: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(id)) {

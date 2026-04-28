@@ -7,3 +7,4 @@ export { default as gratitude } from "./gratitude";
 export { default as profile } from "./profile";
 export { default as onboarding } from "./onboarding";
 export { default as dismiss } from "./dismiss";
+export { default as habits } from "./habits";

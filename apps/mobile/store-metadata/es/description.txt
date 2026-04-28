@@ -22,6 +22,12 @@ DIARIO DE GRATITUD
 - Recordatorios basados en ciencia (no diarios, para evitar fatiga)
 - Prompts creativos que cambian segun el dia y la estacion
 
+HABITOS SALUDABLES
+- Crea y rastrea habitos diarios, semanales o personalizados
+- Recordatorios configurables para cada habito
+- Rachas motivacionales y estadisticas semanales
+- Progreso visible: ve cuanto completaste hoy de un vistazo
+
 SEGUIMIENTO DEL SUEÑO
 - Monitoreo automatico con sensores del telefono
 - Deteccion de fases de sueño: ligero, profundo y REM
@@ -44,7 +50,7 @@ DISEÑO PENSADO PARA TI
 - Modo oscuro AMOLED con negro puro (ahorra bateria)
 - Paleta de colores calidos: ambar, lavanda y salvia (sin azules agresivos)
 - Interfaz bilingue completa: español e ingles
-- Widgets para tu pantalla de inicio
+- Bloqueo biometrico opcional para proteger tu privacidad
 
 Amanecer no es solo una app, es un ritual matutino que te ayuda a empezar cada dia con proposito y terminar cada noche con paz.
 

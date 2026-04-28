@@ -26,6 +26,7 @@ function makeDbAlarm(overrides: Record<string, unknown> = {}) {
     gradualVolumeMinutes: 2,
     snoozeDuration: 9,
     maxSnoozes: 3,
+    maxVolume: 1.0,
     createdAt: new Date("2026-01-01"),
     updatedAt: new Date("2026-01-01"),
     nextTriggerAt: null,
@@ -147,6 +148,7 @@ describe("useSleepStore", () => {
         gradualVolumeMinutes: 2,
         snoozeDuration: 9,
         maxSnoozes: 3,
+    maxVolume: 1.0,
       });
 
       const state = useSleepStore.getState();
@@ -175,6 +177,7 @@ describe("useSleepStore", () => {
           gradualVolumeMinutes: 2,
           snoozeDuration: 9,
           maxSnoozes: 3,
+    maxVolume: 1.0,
         }),
       ).rejects.toThrow("Insert failed");
 

@@ -3,7 +3,9 @@ import * as Notifications from "expo-notifications";
 import { SchedulableTriggerInputTypes } from "expo-notifications";
 
 import type { Alarm } from "@amanecer/shared-types";
+import { safeJsonArray } from "@amanecer/shared-utils";
 
+import { errorTrackingService } from "../../../shared/services/errorTrackingService";
 import { mmkv } from "../../../shared/services/storage";
 import * as alarmService from "./alarmService";
 
@@ -124,12 +126,17 @@ async function scheduleAlarm(alarm: Alarm): Promise<void> {
     setNotificationId(alarm.id, notificationId);
 
     // Update nextTriggerAt in DB
-    await alarmService.updateAlarm(alarm.id, {}).catch(() => {
-      // Non-critical: DB update for nextTriggerAt
+    await alarmService.updateAlarm(alarm.id, {}).catch((err) => {
+      errorTrackingService.captureException(err, {
+        feature: "sleep",
+        tags: { operation: "scheduleAlarm-dbUpdate" },
+      });
     });
-  } catch {
-    // Notification scheduling failed — alarm won't fire
-    // This can happen if permissions are not granted
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "sleep",
+      tags: { operation: "scheduleAlarm" },
+    });
   }
 }
 
@@ -145,8 +152,11 @@ async function cancelScheduledAlarm(alarmId: string): Promise<void> {
       await Notifications.cancelScheduledNotificationAsync(notificationId);
       removeNotificationId(alarmId);
     }
-  } catch {
-    // Best-effort cancellation
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "sleep",
+      tags: { operation: "cancelScheduledAlarm" },
+    });
     removeNotificationId(alarmId);
   }
 }
@@ -186,8 +196,11 @@ async function scheduleSnooze(
     });
 
     setNotificationId(alarm.id, notificationId);
-  } catch {
-    // Snooze scheduling failed
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "sleep",
+      tags: { operation: "scheduleSnooze" },
+    });
   }
 }
 
@@ -204,8 +217,11 @@ async function rescheduleRecurringAlarm(alarm: Alarm): Promise<void> {
     // Schedule next occurrence (computeNextTriggerDate already handles
     // finding the next valid date after now)
     await scheduleAlarm(alarm);
-  } catch {
-    // Non-critical failure
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "sleep",
+      tags: { operation: "rescheduleRecurringAlarm" },
+    });
   }
 }
 
@@ -222,8 +238,11 @@ async function scheduleAllAlarms(): Promise<void> {
         await scheduleAlarm(alarm);
       }
     }
-  } catch {
-    // Silent failure — alarms will be scheduled next time
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "sleep",
+      tags: { operation: "scheduleAllAlarms" },
+    });
   }
 }
 
@@ -241,8 +260,11 @@ async function cancelAllAlarms(): Promise<void> {
     );
 
     clearAllNotificationIds();
-  } catch {
-    // Best-effort cleanup
+  } catch (err) {
+    errorTrackingService.captureException(err, {
+      feature: "sleep",
+      tags: { operation: "cancelAllAlarms" },
+    });
     clearAllNotificationIds();
   }
 }
@@ -265,6 +287,7 @@ function mapRowToAlarm(row: {
   gradualVolumeMinutes: number;
   snoozeDuration: number;
   maxSnoozes: number;
+  maxVolume?: number;
   createdAt: Date;
   updatedAt: Date;
 }): Alarm {
@@ -275,7 +298,7 @@ function mapRowToAlarm(row: {
     minute: row.minute,
     enabled: row.enabled,
     label: row.label,
-    daysOfWeek: JSON.parse(row.daysOfWeek) as number[],
+    daysOfWeek: safeJsonArray<number>(row.daysOfWeek),
     soundUri: row.soundUri,
     vibrate: row.vibrate,
     captchaType: row.captchaType as Alarm["captchaType"],
@@ -284,6 +307,7 @@ function mapRowToAlarm(row: {
     gradualVolumeMinutes: row.gradualVolumeMinutes,
     snoozeDuration: row.snoozeDuration,
     maxSnoozes: row.maxSnoozes,
+    maxVolume: row.maxVolume ?? 1.0,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { Platform, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
+import { Platform, RefreshControl, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "../theme/ThemeProvider";
@@ -8,6 +8,8 @@ type ScreenContainerProps = {
   children: ReactNode;
   scrollable?: boolean;
   style?: ViewStyle;
+  onRefresh?: () => Promise<void> | void;
+  refreshing?: boolean;
 };
 
 // Extra bottom padding so content doesn't hide behind tab bar
@@ -17,6 +19,8 @@ export function ScreenContainer({
   children,
   scrollable = true,
   style,
+  onRefresh,
+  refreshing = false,
 }: ScreenContainerProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -41,6 +45,16 @@ export function ScreenContainer({
       ]}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={theme.primary}
+            colors={[theme.primary]}
+          />
+        ) : undefined
+      }
     >
       {children}
     </ScrollView>

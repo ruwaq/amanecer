@@ -44,7 +44,7 @@ export default function PermissionsScreen() {
         const { status } = await Accelerometer.requestPermissionsAsync();
         setGranted((prev) => ({ ...prev, [id]: status === "granted" }));
       }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch {
       // Permission request failed or unavailable on this device
       setGranted((prev) => ({ ...prev, [id]: false }));
@@ -54,11 +54,11 @@ export default function PermissionsScreen() {
   };
 
   const handleNext = () => {
-    router.push("/(onboarding)/ready");
+    router.push("/(onboarding)/consent" as never);
   };
 
   const handleSkip = () => {
-    router.push("/(onboarding)/ready");
+    router.push("/(onboarding)/consent" as never);
   };
 
   return (

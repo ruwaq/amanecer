@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   FlatList,
   Pressable,
@@ -49,6 +49,17 @@ export default function SoundPickerScreen() {
 
   // ── Preview controls ──────────────────────────────
 
+  // Stop preview audio on unmount
+  useEffect(() => {
+    return () => {
+      if (stopFnRef.current) {
+        void stopFnRef.current();
+        stopFnRef.current = null;
+      }
+      void ttsService.stopSpeaking();
+    };
+  }, []);
+
   const stopPreview = useCallback(async () => {
     if (stopFnRef.current) {
       await stopFnRef.current();
@@ -68,7 +79,7 @@ export default function SoundPickerScreen() {
         return;
       }
 
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setPlayingId(soundId);
 
       if (soundId === "affirmation_tts") {
@@ -134,7 +145,7 @@ export default function SoundPickerScreen() {
 
   const handleSave = useCallback(async () => {
     await stopPreview();
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     // Store selected sound in MMKV so parent screen can read it
     mmkv.set("temp-selected-sound-id", selectedId);
     router.back();
@@ -154,7 +165,7 @@ export default function SoundPickerScreen() {
       return (
         <Pressable
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             setSelectedId(item.id);
           }}
           accessibilityRole="button"
@@ -260,7 +271,7 @@ export default function SoundPickerScreen() {
             <Card style={styles.specialCard}>
               <Pressable
                 onPress={() => {
-                  Haptics.impactAsync(
+                  void Haptics.impactAsync(
                     Haptics.ImpactFeedbackStyle.Light,
                   );
                   setSelectedId("custom");
@@ -421,7 +432,7 @@ export default function SoundPickerScreen() {
             <Card style={styles.specialCard}>
               <Pressable
                 onPress={() => {
-                  Haptics.impactAsync(
+                  void Haptics.impactAsync(
                     Haptics.ImpactFeedbackStyle.Light,
                   );
                   setSelectedId("affirmation_tts");

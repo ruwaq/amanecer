@@ -6,7 +6,7 @@ import {
   gratitudePrompts,
   streaks,
 } from "@amanecer/db/schema";
-import { ulid } from "@amanecer/shared-utils";
+import { ulid, toDateString } from "@amanecer/shared-utils";
 import type { MoodLevel } from "@amanecer/shared-types";
 
 import { buildUserContext } from "../../ai-coach/services/personalizationService";
@@ -131,6 +131,7 @@ export async function createEntry(
   promptId: string | null,
   photoUris: string[] = [],
   voiceNoteUri: string | null = null,
+  tags: string[] = [],
 ) {
   const now = new Date();
   const id = ulid();
@@ -143,7 +144,7 @@ export async function createEntry(
     promptId,
     photoUris: JSON.stringify(photoUris),
     voiceNoteUri,
-    tags: "[]",
+    tags: JSON.stringify(tags),
     isEncrypted: false,
     createdAt: now,
     updatedAt: now,
@@ -239,7 +240,7 @@ export async function getStreak() {
  */
 export async function updateStreak() {
   const streak = await getStreak();
-  const today = new Date().toISOString().split("T")[0]!;
+  const today = toDateString(new Date());
   const now = new Date();
 
   // Already active today
@@ -301,6 +302,14 @@ export async function updateStreak() {
     .limit(1);
 
   return updated[0]!;
+}
+
+/** Soft-delete a gratitude entry by setting deletedAt. */
+export async function deleteEntry(id: string) {
+  await db
+    .update(gratitudeEntries)
+    .set({ deletedAt: new Date(), updatedAt: new Date() })
+    .where(eq(gratitudeEntries.id, id));
 }
 
 function computeGardenLevel(days: number): number {

@@ -32,6 +32,16 @@ const onboarding = {
   granted: "Done",
   permissionGranted: "Permission granted",
   skipForNow: "Not now, set up later",
+  // Consent
+  consentTitle: "Your privacy matters",
+  consentSubtitle: "Amanecer stores your data only on your phone. We need your consent to process wellness data.",
+  healthDataConsent: "Wellness data",
+  healthDataConsentDesc: "I agree that Amanecer may process my sleep data, mood, habits, and gratitude entries locally on my device to personalize my experience.",
+  disclaimerConsent: "I understand this is not medical advice",
+  disclaimerConsentDesc: "Amanecer is a general wellness tool. It does not diagnose, treat, or prevent any medical condition. Consult a healthcare professional for medical advice.",
+  privacyHighlight: "Your data never leaves your phone. We do not sell or share personal information. You can delete all your data at any time from Profile.",
+  startUsing: "Start using Amanecer",
+  // Ready
   allSet: "All set!",
   yourProfile: "Your profile",
   yourGoals: "Your goals",

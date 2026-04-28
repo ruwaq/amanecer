@@ -64,8 +64,8 @@ function AffirmScreenContent() {
       const cat = categories.find((c) => c.id === todayAffirmation.categoryId);
       syncAffirmationToSurfaces(
         todayAffirmation.text,
-        cat?.name ?? "Afirmacion",
-        cat?.color ?? "#F59E0B",
+        cat?.name ?? t("defaultCategory"),
+        cat?.color ?? colors.amber[500],
       );
     }
   }, [todayAffirmation?.id, recordView, categories]);
@@ -79,7 +79,7 @@ function AffirmScreenContent() {
 
   // FIX 12: Category chip press — filter affirmations by category
   const handleCategoryPress = async (categoryId: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const isDeselect = selectedCategoryId === categoryId;
     setSelectedCategoryId(isDeselect ? null : categoryId);
 
@@ -90,6 +90,12 @@ function AffirmScreenContent() {
       } else {
         // Select: get a random affirmation from this category
         const results = await affirmationService.getByCategory(categoryId);
+        if (results.length === 0) {
+          // Category has no affirmations — deselect and get random
+          setSelectedCategoryId(null);
+          await nextAffirmation();
+          return;
+        }
         const randomIndex = Math.floor(Math.random() * results.length);
         const pick = results[randomIndex];
         if (pick) {
@@ -115,44 +121,44 @@ function AffirmScreenContent() {
   };
 
   const handleDisplaySettings = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push("/affirmation/display-settings");
   };
 
   const handleNext = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     void nextAffirmation();
   };
 
   const handleToggleFavorite = () => {
     if (!todayAffirmation) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     void toggleFavorite(todayAffirmation.id);
   };
 
   const handleShare = () => {
     if (!todayAffirmation) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     void shareAffirmation(
       todayAffirmation.text,
-      currentCategory?.name ?? "Afirmacion",
+      currentCategory?.name ?? t("defaultCategory"),
     );
   };
 
   const handleCopy = () => {
     if (!todayAffirmation) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     void copyAffirmation(todayAffirmation.text);
   };
 
   const handleWallpaper = () => {
     if (!todayAffirmation) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push({
       pathname: "/affirmation/wallpaper-preview",
       params: {
         text: todayAffirmation.text,
-        category: currentCategory?.name ?? "Afirmacion",
+        category: currentCategory?.name ?? t("defaultCategory"),
         categoryColor: categoryColor,
       },
     });

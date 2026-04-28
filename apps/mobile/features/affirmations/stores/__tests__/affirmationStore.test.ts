@@ -1,6 +1,21 @@
 import { useAffirmationStore } from "../affirmationStore";
 
 jest.mock("../../services/affirmationService");
+jest.mock("../../../../shared/services/notificationService", () => ({
+  notificationService: {
+    scheduleAffirmationNotifications: jest.fn(),
+  },
+}));
+jest.mock("../../../../shared/services/storage", () => ({
+  mmkvStorage: {
+    getItem: jest.fn(() => null),
+    setItem: jest.fn(),
+    removeItem: jest.fn(),
+  },
+  Preferences: {
+    getNotificationsEnabled: jest.fn(() => false),
+  },
+}));
 
 import * as affirmationService from "../../services/affirmationService";
 

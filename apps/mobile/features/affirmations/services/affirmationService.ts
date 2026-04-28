@@ -155,6 +155,15 @@ export async function getTodayAffirmation() {
   return leastRecent[0] ?? null;
 }
 
+/** Get N random affirmations for notification scheduling. */
+export async function getRandomAffirmations(count: number) {
+  return db
+    .select()
+    .from(affirmations)
+    .orderBy(sql`RANDOM()`)
+    .limit(count);
+}
+
 /** Get all affirmations for a specific category. */
 export async function getByCategory(categoryId: string) {
   return db

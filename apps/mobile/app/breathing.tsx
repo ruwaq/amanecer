@@ -197,7 +197,7 @@ export default function BreathingScreen() {
           // Session complete
           setIsRunning(false);
           setIsComplete(true);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           return;
         }
         // Start next cycle
@@ -212,7 +212,7 @@ export default function BreathingScreen() {
       setPhaseCountdown(currentPhase.duration);
 
       // Haptic feedback on phase transition
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
       // Animate circle
       animateCircle(currentPhase.phase, currentPhase.duration);
@@ -307,7 +307,7 @@ export default function BreathingScreen() {
       circleScale.value = withTiming(circleScale.value, { duration: 0 });
       circleOpacity.value = withTiming(circleOpacity.value, { duration: 0 });
     }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }, [
     isPaused,
     activeTechnique,
@@ -337,7 +337,7 @@ export default function BreathingScreen() {
       setElapsedSeconds(0);
       circleScale.value = withTiming(CIRCLE_MIN_SCALE, { duration: 300 });
       circleOpacity.value = withTiming(0.3, { duration: 300 });
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     },
     [isRunning, circleScale, circleOpacity],
   );

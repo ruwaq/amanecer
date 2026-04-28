@@ -27,7 +27,7 @@ export default function WallpaperPreviewScreen() {
   const categoryColor = params.categoryColor ?? theme.primary;
 
   const handleShare = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     try {
       await shareAffirmation(affirmationText, category);
     } catch {
@@ -36,7 +36,7 @@ export default function WallpaperPreviewScreen() {
   };
 
   const handleClose = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.back();
   };
 

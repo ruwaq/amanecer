@@ -2,7 +2,8 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
 import type { Affirmation, AffirmationCategory } from "@amanecer/shared-types";
-import { mmkvStorage } from "../../../shared/services/storage";
+import { mmkvStorage, Preferences } from "../../../shared/services/storage";
+import { notificationService } from "../../../shared/services/notificationService";
 import * as affirmationService from "../services/affirmationService";
 
 type AffirmationState = {
@@ -54,6 +55,16 @@ export const useAffirmationStore = create<AffirmationState>()(
             favorites: favorites.map(mapToAffirmation),
             isLoading: false,
           });
+
+          // Schedule silent affirmation notifications for the next 7 days
+          // Uses 14 random affirmations (2/day × 7 days) to avoid repeats
+          if (Preferences.getNotificationsEnabled()) {
+            const texts = await affirmationService.getRandomAffirmations(14);
+            void notificationService.scheduleAffirmationNotifications(
+              texts.map((a) => a.text),
+              7,
+            );
+          }
         } catch (err) {
           set({
             isLoading: false,

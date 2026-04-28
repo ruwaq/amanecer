@@ -4,21 +4,21 @@ import type { Sound } from "expo-av/build/Audio";
 import type { Ionicons } from "@expo/vector-icons";
 
 // ── Built-in alarm sounds ────────────────────────────
-// Placeholder require paths — actual .wav files will be added to assets/sounds/
+// Built-in alarm sounds — MP3 format for optimal app size
 /* eslint-disable @typescript-eslint/no-require-imports */
 export const BUILT_IN_SOUNDS = {
-  gentle_morning: require("../../../assets/sounds/gentle_morning.wav") as AVPlaybackSource,
-  sunrise_chime: require("../../../assets/sounds/sunrise_chime.wav") as AVPlaybackSource,
-  soft_bells: require("../../../assets/sounds/soft_bells.wav") as AVPlaybackSource,
-  zen_bell: require("../../../assets/sounds/zen_bell.wav") as AVPlaybackSource,
-  morning_birds: require("../../../assets/sounds/morning_birds.wav") as AVPlaybackSource,
-  soft_piano: require("../../../assets/sounds/soft_piano.wav") as AVPlaybackSource,
-  marimba: require("../../../assets/sounds/marimba.wav") as AVPlaybackSource,
-  ocean_waves: require("../../../assets/sounds/ocean_waves.wav") as AVPlaybackSource,
-  singing_bowl: require("../../../assets/sounds/singing_bowl.wav") as AVPlaybackSource,
-  forest_morning: require("../../../assets/sounds/forest_morning.wav") as AVPlaybackSource,
-  warm_guitar: require("../../../assets/sounds/warm_guitar.wav") as AVPlaybackSource,
-  sunrise_melody: require("../../../assets/sounds/sunrise_melody.wav") as AVPlaybackSource,
+  gentle_morning: require("../../../assets/sounds/gentle_morning.mp3") as AVPlaybackSource,
+  sunrise_chime: require("../../../assets/sounds/sunrise_chime.mp3") as AVPlaybackSource,
+  soft_bells: require("../../../assets/sounds/soft_bells.mp3") as AVPlaybackSource,
+  zen_bell: require("../../../assets/sounds/zen_bell.mp3") as AVPlaybackSource,
+  morning_birds: require("../../../assets/sounds/morning_birds.mp3") as AVPlaybackSource,
+  soft_piano: require("../../../assets/sounds/soft_piano.mp3") as AVPlaybackSource,
+  marimba: require("../../../assets/sounds/marimba.mp3") as AVPlaybackSource,
+  ocean_waves: require("../../../assets/sounds/ocean_waves.mp3") as AVPlaybackSource,
+  singing_bowl: require("../../../assets/sounds/singing_bowl.mp3") as AVPlaybackSource,
+  forest_morning: require("../../../assets/sounds/forest_morning.mp3") as AVPlaybackSource,
+  warm_guitar: require("../../../assets/sounds/warm_guitar.mp3") as AVPlaybackSource,
+  sunrise_melody: require("../../../assets/sounds/sunrise_melody.mp3") as AVPlaybackSource,
 };
 
 export type AlarmSoundId = keyof typeof BUILT_IN_SOUNDS;

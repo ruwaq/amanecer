@@ -22,6 +22,12 @@ GRATITUDE JOURNAL
 - Science-based reminders (not daily, to avoid fatigue)
 - Creative prompts that change with the day and season
 
+HEALTHY HABITS
+- Create and track daily, weekly, or custom habits
+- Configurable reminders for each habit
+- Motivational streaks and weekly stats
+- Visible progress: see how much you completed today at a glance
+
 SLEEP TRACKING
 - Automatic monitoring using your phone's sensors
 - Sleep phase detection: light, deep, and REM
@@ -44,7 +50,7 @@ DESIGNED FOR YOU
 - AMOLED dark mode with true black (saves battery)
 - Warm color palette: amber, lavender, and sage (no aggressive blues)
 - Full bilingual interface: English and Spanish
-- Home screen widgets
+- Optional biometric lock to protect your privacy
 
 Amanecer is more than an app — it's a morning ritual that helps you start each day with purpose and end each night with peace.
 

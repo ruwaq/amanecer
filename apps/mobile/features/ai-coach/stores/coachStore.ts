@@ -83,7 +83,12 @@ export const useCoachStore = create<CoachState>()(
             currentConversationId &&
             mapped.some((c) => c.id === currentConversationId)
               ? currentConversationId
-              : mapped[0]!.id;
+              : mapped[0]?.id;
+
+          if (!targetId) {
+            set({ conversations: mapped, isLoading: false });
+            return;
+          }
 
           const messages = await coachService.getMessages(targetId);
 

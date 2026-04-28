@@ -27,11 +27,22 @@ export async function shareAffirmation(
  * Copy affirmation text to clipboard.
  * Uses the Clipboard module from react-native.
  */
+const CLIPBOARD_CLEAR_MS = 2 * 60 * 1000; // 2 minutes
+let clipboardTimer: ReturnType<typeof setTimeout> | null = null;
+
 export async function copyAffirmation(text: string): Promise<boolean> {
   try {
     // Dynamic import to avoid bundling issues on platforms without Clipboard
-    const { setStringAsync } = await import("expo-clipboard");
-    await setStringAsync(text);
+    const Clip = await import("expo-clipboard");
+    await Clip.setStringAsync(text);
+
+    // Auto-clear clipboard after 2 minutes for privacy
+    if (clipboardTimer) clearTimeout(clipboardTimer);
+    clipboardTimer = setTimeout(() => {
+      void Clip.setStringAsync("");
+      clipboardTimer = null;
+    }, CLIPBOARD_CLEAR_MS);
+
     return true;
   } catch {
     // Fallback: use the older RN Clipboard if expo-clipboard not available

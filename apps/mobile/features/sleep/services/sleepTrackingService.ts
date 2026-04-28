@@ -2,7 +2,7 @@ import { eq, desc } from "drizzle-orm";
 
 import { db } from "@amanecer/db/client";
 import { sleepSessions, sleepPhases } from "@amanecer/db/schema";
-import { ulid, calculateSleepScore } from "@amanecer/shared-utils";
+import { ulid, calculateSleepScore, safeJsonArray } from "@amanecer/shared-utils";
 import type { SleepSession, SleepPhase, SleepPhaseType } from "@amanecer/shared-types";
 
 const DEFAULT_USER_ID = "local";
@@ -161,9 +161,7 @@ export async function stopSession(
     duration: p.duration,
   }));
 
-  const stopTags: string[] = session.tags
-    ? (JSON.parse(session.tags) as string[])
-    : [];
+  const stopTags: string[] = safeJsonArray<string>(session.tags);
 
   return {
     id: session.id,
@@ -295,9 +293,7 @@ export async function getSessionReport(
       .reduce((s, p) => s + p.duration, 0) / safeDivisor * 100,
   };
 
-  const parsedTags: string[] = session.tags
-    ? (JSON.parse(session.tags) as string[])
-    : [];
+  const parsedTags: string[] = safeJsonArray<string>(session.tags);
 
   const mapped: SleepSession = {
     id: session.id,
@@ -355,7 +351,7 @@ export async function getRecentSessions(
       duration: r.duration,
       efficiency: r.efficiency,
       phases: [],
-      tags: r.tags ? (JSON.parse(r.tags) as string[]) : [],
+      tags: safeJsonArray<string>(r.tags),
       notes: r.notes,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,

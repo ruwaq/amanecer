@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
   interpolateColor,
@@ -36,7 +36,7 @@ export default function AlarmRingScreen() {
   }>();
 
   const alarmId = params.alarmId ?? "";
-  const captchaType = params.captchaType ?? "affirmation_write";
+  const captchaType = params.captchaType ?? "swipe";
 
   const alarms = useSleepStore((s) => s.alarms);
   const snoozeCount = useSleepStore((s) => s.snoozeCount);
@@ -45,6 +45,12 @@ export default function AlarmRingScreen() {
   const [coldStartLoading, setColdStartLoading] = useState(false);
 
   const alarm = alarms.find((a) => a.id === alarmId);
+
+  // Prevent Android back button from closing alarm screen
+  useEffect(() => {
+    const handler = BackHandler.addEventListener("hardwareBackPress", () => true);
+    return () => handler.remove();
+  }, []);
 
   // Cold-start: store may not have loaded alarms yet
   useEffect(() => {
@@ -171,14 +177,14 @@ export default function AlarmRingScreen() {
   // ── Handlers ────────────────────────────────────────
 
   const handleSnooze = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     snooze();
     // Sound + vibration cleanup happens on unmount
     router.back();
   }, [snooze, router]);
 
   const handleDismiss = useCallback(async () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
     // Stop alarm sound and vibration
     try {

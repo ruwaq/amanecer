@@ -14,6 +14,7 @@ The following data is stored exclusively on your device and never leaves it with
 - **Sleep tracking data** — sleep phases, duration, scores, audio events
 - **Gratitude journal entries** — text, voice notes, photos, mood records
 - **Affirmations** — favorites, custom affirmations, view history
+- **Habit tracking** — habit names, completion records, streaks
 - **App preferences** — theme, language, notification settings, chronotype
 
 ### Data we do NOT collect
@@ -59,11 +60,17 @@ The App requests the following device permissions:
 
 All permissions are requested at the time of use with clear explanations. The app functions with reduced features if you decline any permission.
 
-## 5. Children's Privacy
+## 5. Health and Wellness Data
+
+Sleep data, mood records, and habit tracking data may be classified as health-related data under certain regulations (e.g., GDPR Article 9). We process this data based on your explicit consent, obtained during onboarding. You can withdraw consent at any time by deleting your data.
+
+**Important:** Amanecer is a general wellness tool. It does not diagnose, treat, cure, or prevent any medical condition. It is not a medical device. Always consult a qualified healthcare professional for medical advice.
+
+## 6. Children's Privacy
 
 Amanecer is not directed at children under 13. We do not knowingly collect data from children.
 
-## 6. GDPR and Data Rights
+## 7. GDPR and Data Rights
 
 Regardless of your location, you have the following rights:
 
@@ -76,17 +83,17 @@ Regardless of your location, you have the following rights:
 
 Since all data is stored locally on your device, exercising these rights is immediate and does not require contacting us.
 
-## 7. Data Retention
+## 8. Data Retention
 
 - Local data is retained until you delete it or uninstall the app
 - If cloud sync is enabled (future), server data follows the same retention as local data
 - Audio recordings are automatically cleaned up after 30 days by default (configurable)
 
-## 8. Changes to This Policy
+## 9. Changes to This Policy
 
 We may update this privacy policy from time to time. Changes will be communicated through the app's update notes and in Settings > About > Privacy Policy.
 
-## 9. Contact
+## 10. Contact
 
 If you have questions about this privacy policy, contact us at:
 

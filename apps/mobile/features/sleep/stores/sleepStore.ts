@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
 import type { Alarm, SleepSession } from "@amanecer/shared-types";
+import { safeJsonArray } from "@amanecer/shared-utils";
 import { mmkvStorage } from "../../../shared/services/storage";
 import * as alarmService from "../services/alarmService";
 import * as sleepTrackingService from "../services/sleepTrackingService";
@@ -319,6 +320,7 @@ function mapToAlarm(row: {
   gradualVolumeMinutes: number;
   snoozeDuration: number;
   maxSnoozes: number;
+  maxVolume?: number;
   createdAt: Date;
   updatedAt: Date;
 }): Alarm {
@@ -329,7 +331,7 @@ function mapToAlarm(row: {
     minute: row.minute,
     enabled: row.enabled,
     label: row.label,
-    daysOfWeek: JSON.parse(row.daysOfWeek) as number[],
+    daysOfWeek: safeJsonArray<number>(row.daysOfWeek),
     soundUri: row.soundUri,
     vibrate: row.vibrate,
     captchaType: row.captchaType as Alarm["captchaType"],
@@ -338,6 +340,7 @@ function mapToAlarm(row: {
     gradualVolumeMinutes: row.gradualVolumeMinutes,
     snoozeDuration: row.snoozeDuration,
     maxSnoozes: row.maxSnoozes,
+    maxVolume: row.maxVolume ?? 1.0,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

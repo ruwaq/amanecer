@@ -7,6 +7,7 @@ const affirmations = {
   addFavorite: "Add to favorites",
   share: "Share affirmation",
   copy: "Copy affirmation",
+  defaultCategory: "Affirmation",
   noAffirmations: "No affirmations available. Add categories to get started.",
   surfacesTitle: "Where to see your affirmation",
   surfaceWallpaper: "Wallpaper",
